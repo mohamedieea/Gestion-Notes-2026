@@ -25,46 +25,46 @@ const DEFAULT_CONFIG = {
 // ==============================================================================
 const DEFAULT_DICTIONNAIRE_SEANCES = [
   // ============================================================================
-  // Module1 : GÉNÉRALITÉS SUR LES SYSTÈMES INFORMATIQUES (8h cours + 2h éval = 10h)
+  // MODULE 1 : GÉNÉRALITÉS SUR LES SYSTÈMES INFORMATIQUES (8h cours + 2h éval = 10h)
   // ============================================================================
-  { id: "M1-C1-S1", module: "Module1 : Généralités sur les systèmes informatiques", titre: "Définitions et vocabulaire de base (1h) — Séance 1/2", contenu: "Définition de l'information et du traitement automatique." },
-  { id: "M1-C1-S2", module: "Module1 : Généralités sur les systèmes informatiques", titre: "Définitions et vocabulaire de base (1h) — Séance 2/2", contenu: "Système informatique et unités de mesure." },
-  { id: "M1-C2-S1", module: "Module1 : Généralités sur les systèmes informatiques", titre: "Structure de base d'un ordinateur (1h) — Séance 1/4", contenu: "Schéma fonctionnel et circulation des données." },
-  { id: "M1-C2-S2", module: "Module1 : Généralités sur les systèmes informatiques", titre: "Structure de base d'un ordinateur (1h) — Séance 2/4", contenu: "Classification des périphériques." },
-  { id: "M1-C2-S3", module: "Module1 : Généralités sur les systèmes informatiques", titre: "Structure de base d'un ordinateur (1h) — Séance 3/4", contenu: "L'Unité Centrale de Traitement et mémoires." },
-  { id: "M1-C2-S4", module: "Module1 : Généralités sur les systèmes informatiques", titre: "Structure de base d'un ordinateur (1h) — Séance 4/4", contenu: "Prise en main et synthèse matérielle." },
-  { id: "M1-C3-S1", module: "Module1 : Généralités sur les systèmes informatiques", titre: "Les types de logiciels (1h) — Séance 1/1", contenu: "Logiciels de base et d'application." },
-  { id: "M1-C4-S1", module: "Module1 : Généralités sur les systèmes informatiques", titre: "Domaines d'application (1h) — Séance 1/1", contenu: "Champs d'application de l'informatique." },
-  { id: "M1-EV-F1", module: "Module1 : Généralités sur les systèmes informatiques", titre: "Évaluation formative — Module1 (1h)", contenu: "Activités de diagnostic et remédiation." },
-  { id: "M1-EV-S1", module: "Module1 : Généralités sur les systèmes informatiques", titre: "Évaluation sommative (Contrôle N°1) (1h)", contenu: "Épreuve écrite de validation." },
+  { id: "M1-C1-S1", module: "Module 1 : Généralités sur les systèmes informatiques", titre: "Définitions et vocabulaire de base (1h) — Séance 1/2", contenu: "Définition de l'information et du traitement automatique." },
+  { id: "M1-C1-S2", module: "Module 1 : Généralités sur les systèmes informatiques", titre: "Définitions et vocabulaire de base (1h) — Séance 2/2", contenu: "Système informatique et unités de mesure." },
+  { id: "M1-C2-S1", module: "Module 1 : Généralités sur les systèmes informatiques", titre: "Structure de base d'un ordinateur (1h) — Séance 1/4", contenu: "Schéma fonctionnel et circulation des données." },
+  { id: "M1-C2-S2", module: "Module 1 : Généralités sur les systèmes informatiques", titre: "Structure de base d'un ordinateur (1h) — Séance 2/4", contenu: "Classification des périphériques." },
+  { id: "M1-C2-S3", module: "Module 1 : Généralités sur les systèmes informatiques", titre: "Structure de base d'un ordinateur (1h) — Séance 3/4", contenu: "L'Unité Centrale de Traitement et mémoires." },
+  { id: "M1-C2-S4", module: "Module 1 : Généralités sur les systèmes informatiques", titre: "Structure de base d'un ordinateur (1h) — Séance 4/4", contenu: "Prise en main et synthèse matérielle." },
+  { id: "M1-C3-S1", module: "Module 1 : Généralités sur les systèmes informatiques", titre: "Les types de logiciels (1h) — Séance 1/1", contenu: "Logiciels de base et d'application." },
+  { id: "M1-C4-S1", module: "Module 1 : Généralités sur les systèmes informatiques", titre: "Domaines d'application (1h) — Séance 1/1", contenu: "Champs d'application de l'informatique." },
+  { id: "M1-EV-F1", module: "Module 1 : Généralités sur les systèmes informatiques", titre: "Évaluation formative — Module 1 (1h)", contenu: "Activités de diagnostic et remédiation." },
+  { id: "M1-EV-S1", module: "Module 1 : Généralités sur les systèmes informatiques", titre: "Évaluation sommative (Contrôle N°1) (1h)", contenu: "Épreuve écrite de validation." },
 
   // ============================================================================
-  // Module2 : LES LOGICIELS (22h cours + 2h éval = 24h)
+  // MODULE 2 : LES LOGICIELS (22h cours + 2h éval = 24h)
   // ============================================================================
-  { id: "M2-SE-S1", module: "Module2 : Les logiciels", titre: "Système d'exploitation (1h) — Séance 1/6", contenu: "Fonctions principales d'un OS." },
-  { id: "M2-SE-S2", module: "Module2 : Les logiciels", titre: "Système d'exploitation (1h) — Séance 2/6", contenu: "Environnement graphique." },
-  { id: "M2-SE-S3", module: "Module2 : Les logiciels", titre: "Système d'exploitation (1h) — Séance 3/6", contenu: "Notions de fichiers et dossiers." },
-  { id: "M2-SE-S4", module: "Module2 : Les logiciels", titre: "Système d'exploitation (1h) — Séance 4/6", contenu: "Gestion et manipulation des répertoires." },
-  { id: "M2-SE-S5", module: "Module2 : Les logiciels", titre: "Système d'exploitation (1h) — Séance 5/6", contenu: "Périphériques et stockage." },
-  { id: "M2-SE-S6", module: "Module2 : Les logiciels", titre: "Système d'exploitation (1h) — Séance 6/6", contenu: "TP de synthèse sur l'organisation." },
-  { id: "M2-TT-S1", module: "Module2 : Les logiciels", titre: "Traitement de texte (1h) — Séance 1/10", contenu: "Découverte de l'environnement." },
-  { id: "M2-TT-S2", module: "Module2 : Les logiciels", titre: "Traitement de texte (1h) — Séance 2/10", contenu: "Saisie et correction." },
-  { id: "M2-TT-S3", module: "Module2 : Les logiciels", titre: "Traitement de texte (1h) — Séance 3/10", contenu: "Mise en forme des caractères." },
-  { id: "M2-TT-S4", module: "Module2 : Les logiciels", titre: "Traitement de texte (1h) — Séance 4/10", contenu: "Mise en forme des paragraphes." },
-  { id: "M2-TT-S5", module: "Module2 : Les logiciels", titre: "Traitement de texte (1h) — Séance 5/10", contenu: "Listes et structuration." },
-  { id: "M2-TT-S6", module: "Module2 : Les logiciels", titre: "Traitement de texte (1h) — Séance 6/10", contenu: "Insertion de tableaux." },
-  { id: "M2-TT-S7", module: "Module2 : Les logiciels", titre: "Traitement de texte (1h) — Séance 7/10", contenu: "Insertion d'images et objets." },
-  { id: "M2-TT-S8", module: "Module2 : Les logiciels", titre: "Traitement de texte (1h) — Séance 8/10", contenu: "Mise en page et impression." },
-  { id: "M2-TT-S9", module: "Module2 : Les logiciels", titre: "Traitement de texte (1h) — Séance 9/10", contenu: "Atelier pratique problématisé." },
-  { id: "M2-TT-S10", module: "Module2 : Les logiciels", titre: "Traitement de texte (1h) — Séance 10/10", contenu: "Évaluation pratique." },
-  { id: "M2-TB-S1", module: "Module2 : Les logiciels", titre: "Tableur (1h) — Séance 1/6", contenu: "Interface et structure." },
-  { id: "M2-TB-S2", module: "Module2 : Les logiciels", titre: "Tableur (1h) — Séance 2/6", contenu: "Saisie et adressage." },
-  { id: "M2-TB-S3", module: "Module2 : Les logiciels", titre: "Tableur (1h) — Séance 3/6", contenu: "Formules de calcul." },
-  { id: "M2-TB-S4", module: "Module2 : Les logiciels", titre: "Tableur (1h) — Séance 4/6", contenu: "Fonctions prédéfinies." },
-  { id: "M2-TB-S5", module: "Module2 : Les logiciels", titre: "Tableur (1h) — Séance 5/6", contenu: "Représentation graphique." },
-  { id: "M2-TB-S6", module: "Module2 : Les logiciels", titre: "Tableur (1h) — Séance 6/6", contenu: "TP de synthèse sur tableur." },
-  { id: "M2-EV-F1", module: "Module2 : Les logiciels", titre: "Évaluation formative — Module2 (1h)", contenu: "Entraînement sur machine." },
-  { id: "M2-EV-S1", module: "Module2 : Les logiciels", titre: "Évaluation sommative — Module2 (1h)", connexe: "Épreuve pratique." },
+  { id: "M2-SE-S1", module: "Module 2 : Les logiciels", titre: "Système d'exploitation (1h) — Séance 1/6", contenu: "Fonctions principales d'un OS." },
+  { id: "M2-SE-S2", module: "Module 2 : Les logiciels", titre: "Système d'exploitation (1h) — Séance 2/6", contenu: "Environnement graphique." },
+  { id: "M2-SE-S3", module: "Module 2 : Les logiciels", titre: "Système d'exploitation (1h) — Séance 3/6", contenu: "Notions de fichiers et dossiers." },
+  { id: "M2-SE-S4", module: "Module 2 : Les logiciels", titre: "Système d'exploitation (1h) — Séance 4/6", contenu: "Gestion et manipulation des répertoires." },
+  { id: "M2-SE-S5", module: "Module 2 : Les logiciels", titre: "Système d'exploitation (1h) — Séance 5/6", contenu: "Périphériques et stockage." },
+  { id: "M2-SE-S6", module: "Module 2 : Les logiciels", titre: "Système d'exploitation (1h) — Séance 6/6", contenu: "TP de synthèse sur l'organisation." },
+  { id: "M2-TT-S1", module: "Module 2 : Les logiciels", titre: "Traitement de texte (1h) — Séance 1/10", contenu: "Découverte de l'environnement." },
+  { id: "M2-TT-S2", module: "Module 2 : Les logiciels", titre: "Traitement de texte (1h) — Séance 2/10", contenu: "Saisie et correction." },
+  { id: "M2-TT-S3", module: "Module 2 : Les logiciels", titre: "Traitement de texte (1h) — Séance 3/10", contenu: "Mise en forme des caractères." },
+  { id: "M2-TT-S4", module: "Module 2 : Les logiciels", titre: "Traitement de texte (1h) — Séance 4/10", contenu: "Mise en forme des paragraphes." },
+  { id: "M2-TT-S5", module: "Module 2 : Les logiciels", titre: "Traitement de texte (1h) — Séance 5/10", contenu: "Listes et structuration." },
+  { id: "M2-TT-S6", module: "Module 2 : Les logiciels", titre: "Traitement de texte (1h) — Séance 6/10", contenu: "Insertion de tableaux." },
+  { id: "M2-TT-S7", module: "Module 2 : Les logiciels", titre: "Traitement de texte (1h) — Séance 7/10", contenu: "Insertion d'images et objets." },
+  { id: "M2-TT-S8", module: "Module 2 : Les logiciels", titre: "Traitement de texte (1h) — Séance 8/10", contenu: "Mise en page et impression." },
+  { id: "M2-TT-S9", module: "Module 2 : Les logiciels", titre: "Traitement de texte (1h) — Séance 9/10", contenu: "Atelier pratique problématisé." },
+  { id: "M2-TT-S10", module: "Module 2 : Les logiciels", titre: "Traitement de texte (1h) — Séance 10/10", contenu: "Évaluation pratique." },
+  { id: "M2-TB-S1", module: "Module 2 : Les logiciels", titre: "Tableur (1h) — Séance 1/6", contenu: "Interface et structure." },
+  { id: "M2-TB-S2", module: "Module 2 : Les logiciels", titre: "Tableur (1h) — Séance 2/6", contenu: "Saisie et adressage." },
+  { id: "M2-TB-S3", module: "Module 2 : Les logiciels", titre: "Tableur (1h) — Séance 3/6", contenu: "Formules de calcul." },
+  { id: "M2-TB-S4", module: "Module 2 : Les logiciels", titre: "Tableur (1h) — Séance 4/6", contenu: "Fonctions prédéfinies." },
+  { id: "M2-TB-S5", module: "Module 2 : Les logiciels", titre: "Tableur (1h) — Séance 5/6", contenu: "Représentation graphique." },
+  { id: "M2-TB-S6", module: "Module 2 : Les logiciels", titre: "Tableur (1h) — Séance 6/6", contenu: "TP de synthèse sur tableur." },
+  { id: "M2-EV-F1", module: "Module 2 : Les logiciels", titre: "Évaluation formative — Module 2 (1h)", contenu: "Entraînement sur machine." },
+  { id: "M2-EV-S1", module: "Module 2 : Les logiciels", titre: "Évaluation sommative — Module 2 (1h)", connexe: "Épreuve pratique." },
 
   // ============================================================================
   // MODULE 3 : ALGORITHMIQUE ET PROGRAMMATION (16h cours + 2h éval = 18h)
@@ -322,172 +322,3 @@ class DataStore {
     }
   }
 }
-
-
-// جلب الأسئلة المعدلة من Supabase لـ module_path محدد
-async function chargerQuestionsDepuisSupabase(modulePath) {
-  const client = window.supabaseClient || window.supabase;
-  if (!client || typeof client.from !== "function" || !modulePath) {
-    return null;
-  }
-
-  try {
-    const { data, error } = await client
-      .from("quiz_questions")
-      .select("*")
-      .eq("module_path", modulePath)
-      .eq("is_active", true)
-      .order("order_index", { ascending: true });
-
-    if (error) {
-      console.warn("تعذر جلب الأسئلة من Supabase:", error);
-      return null;
-    }
-
-    if (!Array.isArray(data) || data.length === 0) {
-      return null;
-    }
-
-    return data.map((row) => ({
-      id: row.question_id,
-      question_id: row.question_id,
-      type: row.question_type || "qcm",
-      question_type: row.question_type || "qcm",
-      question: row.question_text || "",
-      question_text: row.question_text || "",
-      media_url: row.media_url || null,
-      options: Array.isArray(row.options_json) ? row.options_json : [],
-      options_json: Array.isArray(row.options_json) ? row.options_json : [],
-      interaction_config: row.interaction_config || {},
-      correct_answer: row.correct_answer_json || {},
-      correct_answer_json: row.correct_answer_json || {},
-      explanation: row.explanation || "",
-      points: Number(row.points ?? 1)
-    }));
-  } catch (err) {
-    console.warn("خطأ غير متوقع أثناء قراءة Supabase:", err);
-    return null;
-  }
-}
-
-
-// --- بداية الربط الهجين مع Supabase والنسخة المحلية ---
-function getActiveQuizModulePath(explicitPath) {
-  if (explicitPath) return explicitPath;
-  const activeSelect = document.querySelector("#moduleSelect, #quizModuleSelect, [data-module-path]");
-  if (activeSelect) {
-    return activeSelect.value || activeSelect.getAttribute("data-module-path") || window.currentModulePath || null;
-  }
-  return window.currentModulePath || null;
-}
-
-async function chargerQuestionsAvecFallback(modulePath, fallbackFn) {
-  const targetModule = getActiveQuizModulePath(modulePath);
-  const client = window.supabaseClient || window.supabase;
-
-  if (client && typeof client.from === "function" && targetModule) {
-    try {
-      const { data, error } = await client
-        .from("quiz_questions")
-        .select("*")
-        .eq("module_path", targetModule)
-        .eq("is_active", true)
-        .order("order_index", { ascending: true });
-
-      if (!error && Array.isArray(data) && data.length > 0) {
-        return data.map((row) => ({
-          id: row.question_id,
-          question_id: row.question_id,
-          module_path: row.module_path,
-          order_index: Number(row.order_index ?? 0),
-          type: row.question_type || "qcm",
-          question_type: row.question_type || "qcm",
-          question: row.question_text || "",
-          question_text: row.question_text || "",
-          media_url: row.media_url || null,
-          options: Array.isArray(row.options_json) ? row.options_json : [],
-          options_json: Array.isArray(row.options_json) ? row.options_json : [],
-          interaction_config: row.interaction_config || {},
-          correct_answer: row.correct_answer_json || {},
-          correct_answer_json: row.correct_answer_json || {},
-          explanation: row.explanation || "",
-          points: Number(row.points ?? 1),
-          source: "supabase"
-        }));
-      }
-    } catch (err) {
-      console.warn("تعذر القراءة من Supabase، سيتم الرجوع للملف المحلي:", err);
-    }
-  }
-
-  if (typeof fallbackFn === "function") {
-    return await fallbackFn(targetModule);
-  }
-  return [];
-}
-
-async function enregistrerQuestionSupabaseEtLocal(questionData, exportJsonFile = false) {
-  const targetModule = getActiveQuizModulePath(questionData?.module_path);
-  const client = window.supabaseClient || window.supabase;
-
-  const normalized = {
-    module_path: targetModule || "default",
-    module_label: questionData?.module_label || targetModule || "Module",
-    question_id: String(questionData?.question_id ?? questionData?.id ?? Date.now()),
-    order_index: Number(questionData?.order_index ?? 0),
-    question_type: questionData?.question_type || questionData?.type || "qcm",
-    question_text: questionData?.question_text || questionData?.question || "",
-    media_url: questionData?.media_url || null,
-    options_json: questionData?.options_json || questionData?.options || [],
-    interaction_config: questionData?.interaction_config || {},
-    correct_answer_json: questionData?.correct_answer_json || questionData?.correct_answer || {},
-    explanation: questionData?.explanation || null,
-    points: Number(questionData?.points ?? 1),
-    is_active: questionData?.is_active !== false,
-    updated_at: new Date().toISOString()
-  };
-
-  let savedToSupabase = false;
-  if (client && typeof client.from === "function") {
-    const { error } = await client
-      .from("quiz_questions")
-      .upsert([normalized], { onConflict: "module_path,question_id" });
-
-    if (!error) {
-      savedToSupabase = true;
-    } else {
-      console.error("خطأ أثناء الحفظ في Supabase:", error);
-    }
-  }
-
-  try {
-    const storageKey = "local_quiz_questions_" + normalized.module_path;
-    const currentList = JSON.parse(localStorage.getItem(storageKey) || "[]");
-    const idx = currentList.findIndex(
-      (item) => String(item.question_id ?? item.id) === normalized.question_id
-    );
-    if (idx >= 0) {
-      currentList[idx] = normalized;
-    } else {
-      currentList.push(normalized);
-    }
-    localStorage.setItem(storageKey, JSON.stringify(currentList, null, 2));
-
-    if (exportJsonFile) {
-      const blob = new Blob([JSON.stringify(currentList, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `${normalized.module_path.replace(/[^a-zA-Z0-9_-]/g, "_")}_questions.json`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-    }
-  } catch (err) {
-    console.warn("تعذر تحديث النسخة المحلية:", err);
-  }
-
-  return savedToSupabase;
-}
-// --- نهاية الربط الهجين مع Supabase والنسخة المحلية ---

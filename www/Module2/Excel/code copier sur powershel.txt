@@ -1,1 +1,0 @@
-& "C:\Program Files (x86)\Thonny\python.exe" -m PyInstaller --noconsole --onefile --collect-all webview --name="Gestion_Classe_2026_2027" --add-data="index.html;." --add-data="css;css" --add-data="data;data" --add-data="fx;fx" --add-data="images;images" --add-data="javascript;javascript" app.py
