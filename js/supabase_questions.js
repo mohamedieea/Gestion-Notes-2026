@@ -1,7 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 // Remplace par tes propres identifiants Supabase
-const SUPABASE_URL = 'https://TON_PROJET.supabase.co';
+const SUPABASE_URL = "https://jvmvzmexysifivrlmqfm.supabase.co";
 const SUPABASE_ANON_KEY = 'TA_CLE_ANON_PUBLIQUE';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -28,7 +28,7 @@ async function fetchQuestions(moduleId, pageNumber) {
 /**
  * Affiche les questions dans un conteneur HTML (#quiz-container)
  */
-async function renderQuestions(moduleId, pageNumber, containerId = 'quiz-container') {
+async function renderQuestions(1, 10, containerId = 'quiz-container') {
   const container = document.getElementById(containerId);
   if (!container) {
     console.error(`Élément #${containerId} introuvable dans le DOM.`);
