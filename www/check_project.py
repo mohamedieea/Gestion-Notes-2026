@@ -1,59 +1,53 @@
-import os
 import re
+import shutil
 from pathlib import Path
+from bs4 import BeautifulSoup
 
-# غيّر المسار إذا كان السكريبت خارج مجلد المشروع
-PROJECT_DIR = Path(".")
+# 1. حدد اسم ملف الإدارة (مثلاً admin.html أو index.html)
+HTML_FILE = Path("admin.html")
 
-# الامتدادات التي سيتم فحصها
-EXTENSIONS = {".js", ".html", ".htm", ".json", ".xml"}
+if not HTML_FILE.exists():
+    print(f"[!] الملف '{HTML_FILE}' غير موجود. تأكد من كتابة الاسم الصحيح في السطر 7.")
+    exit(1)
 
-# المجلدات التي نتجاهلها
-IGNORE_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv"}
+# 2. إنشاء نسخة احتياطية قبل أي تعديل
+backup_file = HTML_FILE.with_suffix(".html.bak")
+shutil.copy2(HTML_FILE, backup_file)
+print(f"[✓] تم إنشاء نسخة احتياطية: {backup_file}")
 
-# أنماط نبحث عنها (القديمة مقابل Supabase)
-PATTERNS = {
-    "Old XML / Module1 / page1": re.compile(r"(page1\.xml|page2\.xml|Module1|Module2|\.xml)", re.IGNORECASE),
-    "Supabase usage": re.compile(r"(supabase|createClient|\.from\(|upsert|update\()", re.IGNORECASE),
-    "Local fallback / mock": re.compile(r"(localStorage|sessionStorage|mock|fallback)", re.IGNORECASE),
-}
+html_content = HTML_FILE.read_text(encoding="utf-8")
+soup = BeautifulSoup(html_content, "html.parser")
 
-def scan_project(root_dir: Path):
-    findings = {k: [] for k in PATTERNS}
-    scanned_files = 0
+# 3. حذف الأزرار والأقسام الخاصة بالتعديل (Modifier / Éditeur de questions)
+removed_count = 0
 
-    for current_root, dirs, files in os.walk(root_dir):
-        dirs[:] = [d for d in dirs if d not in IGNORE_DIRS]
+# البحث عن العناصر التي تحتوي على كلمات مفتاحية خاصة بالتعديل
+keywords = ["modifier", "éditer", "editer", "edit-section", "question-editor", "quiz-editor"]
 
-        for filename in files:
-            filepath = Path(current_root) / filename
-            if filepath.suffix.lower() not in EXTENSIONS:
-                continue
-            if filepath.name == Path(__file__).name:
-                continue
+for tag in soup.find_all(["button", "div", "section", "a"]):
+    tag_id = (tag.get("id") or "").lower()
+    tag_class = " ".join(tag.get("class") or []).lower()
+    tag_text = tag.get_text(strip=True).lower()
 
-            scanned_files += 1
-            try:
-                content = filepath.read_text(encoding="utf-8", errors="ignore")
-            except Exception as e:
-                print(f"[!] تعذر قراءة {filepath}: {e}")
-                continue
+    # حذف زر Modifier أو حاوية التعديل
+    if any(kw in tag_id or kw in tag_class for kw in ["modifier", "edit-modal", "question-editor", "quiz-editor"]):
+        tag.decompose()
+        removed_count += 1
+    elif tag.name in ["button", "a"] and tag_text in ["modifier", "modifier les questions", "éditer"]:
+        tag.decompose()
+        removed_count += 1
 
-            for line_num, line in enumerate(content.splitlines(), start=1):
-                for label, pattern in PATTERNS.items():
-                    if pattern.search(line):
-                        findings[label].append((str(filepath), line_num, line.strip()))
+# 4. التأكد من أن قوائم الاختيار (select) وزر الحفظ (Enregistrer) مفعّلة وغير معطلة
+for select in soup.find_all("select"):
+    if select.has_attr("disabled"):
+        del select["disabled"]
 
-    print(f"تم فحص {scanned_files} ملف.\n" + "=" * 60)
+for btn in soup.find_all("button"):
+    if "enregistrer" in btn.get_text(strip=True).lower() or "sauvegarder" in btn.get_text(strip=True).lower():
+        if btn.has_attr("disabled"):
+            del btn["disabled"]
 
-    for label, matches in findings.items():
-        print(f"\n### {label} ({len(matches)} نتيجة)")
-        if not matches:
-            print("  - لا يوجد")
-        for path, line_no, text in matches[:30]:  # عرض أول 30 نتيجة لكل صنف
-            print(f"  [{path}:{line_no}] {text}")
-        if len(matches) > 30:
-            print(f"  ... و {len(matches) - 30} نتيجة إضافية")
-
-if __name__ == "__main__":
-    scan_project(PROJECT_DIR)
+# 5. حفظ التغييرات في الملف
+HTML_FILE.write_text(str(soup), encoding="utf-8")
+print(f"[✓] تم تنظيف الملف وحذف {removed_count} عنصر خاص بالتعديل.")
+print("[✓] الواجهة الآن مقتصرة على اختيار الكويز وحفظ الرابط للتلميذ.")

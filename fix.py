@@ -1,103 +1,79 @@
-from pathlib import Path
 import shutil
+from pathlib import Path
+from bs4 import BeautifulSoup
 
-# Chemin vers ton fichier JS cible (adapte selon ton dossier)
-JS_FILE_PATH = Path("js/supabase_questions.js")
+INDEX_FILE = Path("index.html")
 
-JS_CODE = """import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+if not INDEX_FILE.exists():
+    print("[!] ما لقيتش 'index.html' فهاد المجلد. تأكد أن السكريبت داخل نفس المجلد.")
+    exit(1)
 
-// Remplace par tes propres identifiants Supabase
-const SUPABASE_URL = 'https://TON_PROJET.supabase.co';
-const SUPABASE_ANON_KEY = 'TA_CLE_ANON_PUBLIQUE';
+# 1. نسخة احتياطية
+backup_file = INDEX_FILE.with_name("index.bak.html")
+shutil.copy2(INDEX_FILE, backup_file)
+print(f"[✓] تم حفظ نسخة احتياطية: {backup_file}")
 
-const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+# 2. قراءة وتنظيف عناصر Modifier
+soup = BeautifulSoup(INDEX_FILE.read_text(encoding="utf-8", errors="ignore"), "html.parser")
+removed_count = 0
 
-/**
- * Récupère les questions d'un module et d'une page donnée
- */
-async function fetchQuestions(moduleId, pageNumber) {
-  const { data, error } = await supabase
-    .from('questions')
-    .select('id, module, page, question_text, options_json, correct_answer_json')
-    .eq('module', moduleId)
-    .eq('page', pageNumber)
-    .order('id', { ascending: true });
+for tag in soup.find_all(["button", "div", "section", "a", "form"]):
+    tag_id = (tag.get("id") or "").lower()
+    tag_class = " ".join(tag.get("class") or []).lower()
+    tag_text = tag.get_text(" ", strip=True).lower()
 
-  if (error) {
-    console.error('Erreur Supabase :', error.message);
-    return [];
-  }
+    if any(k in tag_id or k in tag_class for k in ["modifier", "edit-modal", "question-editor", "quiz-editor"]):
+        tag.decompose()
+        removed_count += 1
+    elif tag.name in ["button", "a"] and tag_text in ["modifier", "modifier les questions", "éditer", "editer"]:
+        tag.decompose()
+        removed_count += 1
 
-  return data ?? [];
-}
+# 3. تفعيل القوائم وزر Enregistrer
+save_button = None
+for select in soup.find_all("select"):
+    if select.has_attr("disabled"):
+        del select["disabled"]
 
-/**
- * Affiche les questions dans un conteneur HTML (#quiz-container)
- */
-async function renderQuestions(moduleId, pageNumber, containerId = 'quiz-container') {
-  const container = document.getElementById(containerId);
-  if (!container) {
-    console.error(`Élément #${containerId} introuvable dans le DOM.`);
-    return;
-  }
+for btn in soup.find_all("button"):
+    txt = btn.get_text(" ", strip=True).lower()
+    if any(w in txt for w in ["enregistrer", "sauvegarder", "valider"]):
+        if btn.has_attr("disabled"):
+            del btn["disabled"]
+        if save_button is None:
+            save_button = btn
 
-  container.innerHTML = '<p>Chargement des questions...</p>';
+# 4. إضافة كود JavaScript بسيط لحفظ اختيار الكويز في localStorage عند الضغط على Enregistrer
+if save_button and not soup.find("script", id="student-quiz-save-script"):
+    if not save_button.get("id"):
+        save_button["id"] = "btn-enregistrer-quiz"
+    btn_id = save_button["id"]
 
-  const questions = await fetchQuestions(moduleId, pageNumber);
+    script_tag = soup.new_tag("script", id="student-quiz-save-script")
+    script_tag.string = f"""
+document.addEventListener("DOMContentLoaded", function () {{
+  const btn = document.getElementById("{btn_id}");
+  if (!btn) return;
 
-  if (questions.length === 0) {
-    container.innerHTML = `<p>Aucune question trouvée pour le module ${moduleId}, page ${pageNumber}.</p>`;
-    return;
-  }
+  btn.addEventListener("click", function () {{
+    const selectEl = document.querySelector("select");
+    const checkedRadio = document.querySelector('input[name="quiz"]:checked');
+    const selectedValue = selectEl ? selectEl.value : (checkedRadio ? checkedRadio.value : "");
 
-  container.innerHTML = '';
+    if (!selectedValue) {{
+      alert("عفاك اختار الكويز أولاً قبل الحفظ.");
+      return;
+    }}
 
-  questions.forEach((q, index) => {
-    const options =
-      typeof q.options_json === 'string' ? JSON.parse(q.options_json) : q.options_json;
-    const correctAnswer =
-      typeof q.correct_answer_json === 'string'
-        ? JSON.parse(q.correct_answer_json)
-        : q.correct_answer_json;
-
-    const card = document.createElement('div');
-    card.className = 'question-card';
-
-    const title = document.createElement('h3');
-    title.textContent = `${index + 1}. ${q.question_text}`;
-    card.appendChild(title);
-
-    const list = document.createElement('ul');
-    const optionItems = Array.isArray(options) ? options : Object.values(options || {});
-
-    optionItems.forEach((opt) => {
-      const li = document.createElement('li');
-      li.textContent = typeof opt === 'object' ? JSON.stringify(opt) : String(opt);
-      list.appendChild(li);
-    });
-
-    card.appendChild(list);
-    card.dataset.correctAnswer = JSON.stringify(correctAnswer);
-    container.appendChild(card);
-  });
-}
-
-// Exemple d'appel : Module 1, Page 10
-renderQuestions(1, 10);
+    localStorage.setItem("selected_quiz_module", selectedValue);
+    alert("تم حفظ اختيار التلميذ: " + selectedValue);
+  }});
+}});
 """
+    if soup.body:
+        soup.body.append(script_tag)
+    else:
+        soup.append(script_tag)
 
-
-def apply_js_file(target_path: Path, content: str) -> None:
-    target_path.parent.mkdir(parents=True, exist_ok=True)
-
-    if target_path.exists():
-        backup_path = target_path.with_suffix(target_path.suffix + ".bak")
-        shutil.copy2(target_path, backup_path)
-        print(f"Sauvegarde créée : {backup_path}")
-
-    target_path.write_text(content.lstrip(), encoding="utf-8")
-    print(f"Fichier JS mis à jour avec succès : {target_path}")
-
-
-if __name__ == "__main__":
-    apply_js_file(JS_FILE_PATH, JS_CODE)
+INDEX_FILE.write_text(str(soup), encoding="utf-8")
+print(f"[✓] تم تحديث index.html وحذف {removed_count} عنصر خاص بـ Modifier.")
