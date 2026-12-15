@@ -727,7 +727,7 @@
       <section id="tab-quiz-admin" class="tab-panel">
         <header class="view-header">
           <h2>🎯 Gestion de l'Auto-évaluation &amp; Quiz Élèves</h2>
-          <p class="view-subtitle">Activer/masquer l'évaluation, planifier les dates/heures, choisir la colonne cible des notes et gérer les Quiz (Module 1 &amp; Module 2).</p>
+          <p class="view-subtitle">Activer/masquer l'évaluation, planifier les dates/heures, choisir la colonne cible des notes et gérer les Quiz (Module1 &amp; Module2).</p>
         </header>
 
         <div class="card">
@@ -782,7 +782,7 @@
 
             <div class="form-row">
               <label for="qa-lien-quiz">Lien ou fichier du Quiz :</label>
-              <input type="text" id="qa-lien-quiz" class="ctk-input" value="Module 2/systeme_ex/index.html" placeholder="Ex: Module 2/systeme_ex/index.html" />
+              <input type="text" id="qa-lien-quiz" class="ctk-input" value="Module2/systeme_ex/index.html" placeholder="Ex: Module2/systeme_ex/index.html" />
             </div>
 
             <div style="grid-column: 1 / -1; display:flex; gap:10px; align-items:center; margin-top:8px;">
@@ -797,24 +797,24 @@
           <h3>📚 Liens des Quiz &amp; Édition des Questions / Barème</h3>
           <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:14px; margin-top:12px;">
             <div style="border:1px solid #cbd5e1; border-radius:8px; padding:12px; background:#f8fafc;">
-              <h4 style="margin:0 0 8px;">Module 1</h4>
+              <h4 style="margin:0 0 8px;">Module1</h4>
               <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0;">
-                <a href="Module 1/index.html" target="_blank" style="font-weight:600; color:#2563eb;">🔗 Accéder au Quiz Module 1</a>
+                <a href="Module1/index.html" target="_blank" style="font-weight:600; color:#2563eb;">🔗 Accéder au Quiz Module1</a>
               </div>
             </div>
 
             <div style="border:1px solid #cbd5e1; border-radius:8px; padding:12px; background:#f8fafc;">
-              <h4 style="margin:0 0 8px;">Module 2 : Les Logiciels</h4>
+              <h4 style="margin:0 0 8px;">Module2 : Les Logiciels</h4>
               <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #e2e8f0;">
-                <a href="Module 2/systeme_ex/index.html" target="_blank" style="font-weight:600; color:#2563eb;">🔗 Système d'exploitation</a>
+                <a href="Module2/systeme_ex/index.html" target="_blank" style="font-weight:600; color:#2563eb;">🔗 Système d'exploitation</a>
                 <button type="button" class="btn-outline" onclick="ouvrirEditeurQuizProf('systeme_ex')">✏️ Modifier</button>
               </div>
               <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #e2e8f0;">
-                <a href="Module 2/Word/index.html" target="_blank" style="font-weight:600; color:#2563eb;">🔗 Traitement de texte (Word)</a>
+                <a href="Module2/Word/index.html" target="_blank" style="font-weight:600; color:#2563eb;">🔗 Traitement de texte (Word)</a>
                 <button type="button" class="btn-outline" onclick="ouvrirEditeurQuizProf('Word')">✏️ Modifier</button>
               </div>
               <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0;">
-                <a href="Module 2/Excel/index.html" target="_blank" style="font-weight:600; color:#2563eb;">🔗 Tableur (Excel)</a>
+                <a href="Module2/Excel/index.html" target="_blank" style="font-weight:600; color:#2563eb;">🔗 Tableur (Excel)</a>
                 <button type="button" class="btn-outline" onclick="ouvrirEditeurQuizProf('Excel')">✏️ Modifier</button>
               </div>
             </div>
@@ -909,7 +909,7 @@
         quizProfQuestions = JSON.parse(saved);
       } else {
         try {
-          const url = new URL(`Module 2/${folderName}/data/quiz.json`, window.location.href).href + `?t=${Date.now()}`;
+          const url = new URL(`Module2/${folderName}/data/quiz.json`, window.location.href).href + `?t=${Date.now()}`;
           const res = await fetch(url);
           if (!res.ok) throw new Error("Fichier introuvable (" + res.status + ") : " + url);
           const json = JSON.parse(await res.text());
@@ -971,7 +971,7 @@
     function exporterQuizProfJson() {
       if (!quizProfActiveFolder) return;
       const payload = {
-        module: "Module 2",
+        module: "Module2",
         theme: quizProfActiveFolder,
         total_questions: quizProfQuestions.length,
         questions: quizProfQuestions

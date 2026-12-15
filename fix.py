@@ -1,47 +1,70 @@
 import os
 import re
+from pathlib import Path
 
-DOSSIERS_CIBLES = [".", "www"]
+EXT_CIBLES = {".html", ".js"}
+DOSSIERS_IGNORES = {".git", "node_modules", "__pycache__"}
 
-def trouver_dossier_site():
-    for d in DOSSIERS_CIBLES:
-        if os.path.exists(os.path.join(d, "index.html")):
-            return d
-    for root, _, files in os.walk("."):
-        if "index.html" in files:
-            return root
-    return None
 
-def corriger_liens():
-    base_dir = trouver_dossier_site()
-    if not base_dir:
-        print("Erreur : fichier index.html introuvable.")
-        return
+def trouver_racine(depart="."):
+    base = Path(depart).resolve()
+    if (base / "index.html").exists():
+        return base
+    for sous_dossier in ("www", "Gestion-Notes-2026"):
+        if (base / sous_dossier / "index.html").exists():
+            return (base / sous_dossier).resolve()
+    for p in base.rglob("index.html"):
+        if not any(part in DOSSIERS_IGNORES for part in p.parts):
+            return p.parent.resolve()
+    return base
 
-    index_path = os.path.join(base_dir, "index.html")
-    with open(index_path, "r", encoding="utf-8") as f:
-        html = f.read()
 
-    # Détecte si le dossier Module 1 existe sans espace ("Module1") ou avec espace ("Module 1")
-    has_module1_nospace = os.path.isdir(os.path.join(base_dir, "Module1"))
-    has_module1_space = os.path.isdir(os.path.join(base_dir, "Module 1"))
+def renommer_dossiers_sans_espace(racine: Path):
+    for ancien_nom, nouveau_nom in [("Module 1", "Module1"), ("Module 2", "Module2")]:
+        ancien = racine / ancien_nom
+        nouveau = racine / nouveau_nom
+        if ancien.is_dir() and not nouveau.exists():
+            ancien.rename(nouveau)
+            print(f"[DOSSIER] '{ancien_nom}' renommé en '{nouveau_nom}'")
 
-    if has_module1_nospace and not has_module1_space:
-        cible_m1 = "Module1/index.html"
-    else:
-        cible_m1 = "Module 1/index.html"
 
-    # Corrige les liens vers Module 1 / Module1
-    html = re.sub(r'href=["\'](?:\./)?Module\s*1/index\.html["\']', f'href="{cible_m1}"', html)
+def corriger_liens(racine: Path):
+    fichiers_modifies = 0
+    liens_corriges = 0
 
-    # Normalise les liens Module 2
-    html = re.sub(r'href=["\'](?:\./)?Module\s*2/([^"\']+)["\']', r'href="Module 2/\1"', html)
+    for fichier in racine.rglob("*"):
+        if not fichier.is_file():
+            continue
+        if any(part in DOSSIERS_IGNORES for part in fichier.parts):
+            continue
+        if fichier.suffix.lower() not in EXT_CIBLES:
+            continue
 
-    with open(index_path, "w", encoding="utf-8") as f:
-        f.write(html)
+        try:
+            contenu = fichier.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            contenu = fichier.read_text(encoding="latin-1")
 
-    print(f"[OK] Liens mis à jour dans : {index_path}")
-    print(f"[INFO] Lien Module 1 réglé sur : {cible_m1}")
+        nouveau_contenu = re.sub(
+            r"Module(?:%20|\s+)?1", "Module1", contenu, flags=re.IGNORECASE
+        )
+        nouveau_contenu = re.sub(
+            r"Module(?:%20|\s+)?2", "Module2", nouveau_contenu, flags=re.IGNORECASE
+        )
+
+        if nouveau_contenu != contenu:
+            nb_m1 = len(re.findall(r"Module(?:%20|\s+)?1", contenu, flags=re.IGNORECASE))
+            nb_m2 = len(re.findall(r"Module(?:%20|\s+)?2", contenu, flags=re.IGNORECASE))
+            fichier.write_text(nouveau_contenu, encoding="utf-8")
+            fichiers_modifies += 1
+            liens_corriges += nb_m1 + nb_m2
+            print(f"[OK] {fichier.relative_to(racine)} mis à jour")
+
+    print(f"\nTerminé : {liens_corriges} lien(s) corrigé(s) dans {fichiers_modifies} fichier(s).")
+
 
 if __name__ == "__main__":
-    corriger_liens()
+    racine_projet = trouver_racine(".")
+    print(f"Dossier racine : {racine_projet}")
+    renommer_dossiers_sans_espace(racine_projet)
+    corriger_liens(racine_projet)
