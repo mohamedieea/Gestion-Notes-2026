@@ -29,10 +29,10 @@ def backup_file(path: Path) -> None:
         shutil.copy2(path, bak)
 
 
-def construire_js_strict() -> str:
+def construire_js_debloque() -> str:
     return """
-// --- Gestionnaire STRICT Auto-évaluation (s'affiche UNIQUEMENT au clic sur Auto-évaluation) ---
-(function initStrictAutoEvalManager() {
+// --- Gestionnaire Auto-évaluation non bloquant ---
+(function initSafeAutoEvalManager() {
   const QUIZ_MODULES = [
     { label: "Module 1", path: "www/Module1/index.html", folder: "www/Module1" },
     { label: "Système d'exploitation", path: "www/Module2/systeme_ex/index.html", folder: "www/Module2/systeme_ex" },
@@ -47,7 +47,6 @@ def construire_js_strict() -> str:
   ];
 
   const state = {
-    isAutoEvalActive: false,
     selectedPath: QUIZ_MODULES[0].path,
     selectedLabel: QUIZ_MODULES[0].label,
     questionsByQuiz: {}
@@ -55,70 +54,46 @@ def construire_js_strict() -> str:
 
   function defaultQuestionsFor(label) {
     return [
-      {
-        id: "q1",
-        text: label + " - Question 1",
-        type: "choix_multiple",
-        options: ["Option A", "Option B", "Option C"],
-        answer: "Option A"
-      },
-      {
-        id: "q2",
-        text: label + " - Question 2",
-        type: "cliquer_glisser",
-        options: ["Élément 1", "Élément 2"],
-        answer: "Élément 1"
-      },
-      {
-        id: "q3",
-        text: label + " - Question 3",
-        type: "table_correspondance",
-        options: ["Paire 1", "Paire 2"],
-        answer: "Paire 1"
-      }
+      { id: "q1", text: label + " - Question 1", type: "choix_multiple" },
+      { id: "q2", text: label + " - Question 2", type: "cliquer_glisser" },
+      { id: "q3", text: label + " - Question 3", type: "table_correspondance" }
     ];
   }
 
   function extractQuestionsFromText(rawText) {
-    const questions = [];
-    // 1. Essayer JSON pur
+    const list = [];
     try {
       const parsed = JSON.parse(rawText);
       const arr = Array.isArray(parsed) ? parsed : (parsed.questions || parsed.quiz || []);
-      if (Array.isArray(arr) && arr.length > 0) {
+      if (Array.isArray(arr)) {
         arr.forEach((item, i) => {
           const title = item.question || item.text || item.intitule || item.title || item.q;
           if (title) {
-            questions.push({
+            list.push({
               id: item.id || ("q" + (i + 1)),
               text: String(title).trim(),
-              type: item.type || "choix_multiple",
-              options: item.options || item.choix || ["Option A", "Option B"],
-              answer: item.answer || item.reponse || ""
+              type: item.type || "choix_multiple"
             });
           }
         });
-        if (questions.length > 0) return questions;
+        if (list.length > 0) return list;
       }
     } catch (_) {}
 
-    // 2. Essayer objets JS (question: "...", text: "...", intitule: "...")
     const regexProp = /(?:question|intitule|enonce|text)\\s*:\\s*["'`]([^"'`\\n]{4,220})["'`]/gi;
     let m;
     let idx = 1;
     while ((m = regexProp.exec(rawText)) !== null) {
       const clean = m[1].trim();
-      if (!questions.some((q) => q.text === clean)) {
-        questions.push({
+      if (!list.some((q) => q.text === clean)) {
+        list.push({
           id: "q" + idx++,
           text: clean,
-          type: "choix_multiple",
-          options: ["Option A", "Option B", "Option C"],
-          answer: "Option A"
+          type: "choix_multiple"
         });
       }
     }
-    return questions;
+    return list;
   }
 
   async function loadAllQuestionsForModule(moduleObj) {
@@ -140,28 +115,21 @@ def construire_js_strict() -> str:
         const resp = await fetch(url, { cache: "no-store" });
         if (!resp.ok) continue;
         const txt = await resp.text();
-
         if (url.endsWith(".html")) {
           const doc = new DOMParser().parseFromString(txt, "text/html");
-          const domNodes = Array.from(
+          const nodes = Array.from(
             doc.querySelectorAll("[data-question], .question-text, .question-item, .quiz-question, fieldset legend")
           );
-          const domQuestions = domNodes
+          const domQ = nodes
             .map((el, i) => {
               const t = (el.dataset.question || el.textContent || "").trim();
               if (!t) return null;
-              return {
-                id: "q" + (i + 1),
-                text: t.slice(0, 180),
-                type: el.dataset.type || "choix_multiple",
-                options: ["Option A", "Option B"],
-                answer: "Option A"
-              };
+              return { id: "q" + (i + 1), text: t.slice(0, 180), type: el.dataset.type || "choix_multiple" };
             })
             .filter(Boolean);
-          if (domQuestions.length > 0) {
-            state.questionsByQuiz[moduleObj.path] = domQuestions;
-            return domQuestions;
+          if (domQ.length > 0) {
+            state.questionsByQuiz[moduleObj.path] = domQ;
+            return domQ;
           }
         } else {
           const extracted = extractQuestionsFromText(txt);
@@ -178,33 +146,33 @@ def construire_js_strict() -> str:
     return fallback;
   }
 
-  function findExactAutoEvalContainer() {
-    // Chercher d'abord le titre ou bloc "Liens des Quiz & Édition des Questions" ou "Auto-évaluation"
-    const allElements = Array.from(
-      document.querySelectorAll("section, div, form, fieldset, article, main")
+  function isLoginVisible() {
+    return Array.from(document.querySelectorAll('input[type="password"]')).some(
+      (inp) => inp.offsetParent !== null
     );
+  }
+
+  function findAutoEvalContainer() {
+    if (isLoginVisible()) return null;
+
+    const blocks = Array.from(document.querySelectorAll("section, div, form, fieldset, article"));
     let best = null;
     let bestScore = 0;
 
-    for (const el of allElements) {
+    for (const el of blocks) {
       if (el.id === "autoEvalQuizPanel" || el.closest("#autoEvalQuizPanel")) continue;
       if (el.offsetParent === null) continue;
 
-      // Éviter la barre latérale ou la barre de navigation globale
       const clsId = ((el.id || "") + " " + (el.className || "")).toLowerCase();
-      if (/(sidebar|aside|navbar|menu-lateral|sidenav|right-panel|left-panel)/i.test(clsId)) {
-        continue;
-      }
+      if (/(sidebar|aside|navbar|sidenav|login|auth|modal-backdrop)/i.test(clsId)) continue;
 
       const txt = el.textContent || "";
       const hasQuizLinks = /liens?\\s+des?\\s+quiz|[ée]dition\\s+des?\\s+questions/i.test(txt);
       const hasAutoEval = /auto[\\s-]*[ée]valuation/i.test(txt);
-
       if (!hasQuizLinks && !hasAutoEval) continue;
 
-      // Privilégier le conteneur le plus précis (pas tout le body)
       let score = 0;
-      if (hasQuizLinks) score += 10;
+      if (hasQuizLinks) score += 12;
       if (hasAutoEval) score += 5;
       if (/activ[ée]/i.test(txt) || /enregistrer/i.test(txt)) score += 3;
       if (txt.length < 2500) score += 4;
@@ -221,7 +189,7 @@ def construire_js_strict() -> str:
     const panel = document.createElement("div");
     panel.id = "autoEvalQuizPanel";
     panel.style.cssText =
-      "display:none;width:100%;max-width:100%;box-sizing:border-box;margin:12px 0;padding:14px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;clear:both;";
+      "display:none;width:100%;box-sizing:border-box;margin:12px 0;padding:14px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;clear:both;";
 
     panel.innerHTML = `
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:10px;">
@@ -305,13 +273,13 @@ def construire_js_strict() -> str:
       editorBox.style.display = "block";
     }
     if (statusEl) {
-      statusEl.textContent = `${questions.length} question(s) disponible(s) pour ${modObj.label}.`;
+      statusEl.textContent = `${questions.length} question(s) chargée(s) pour ${modObj.label}.`;
     }
   }
 
   function bindEvents(panel) {
-    if (panel.dataset.boundStrict) return;
-    panel.dataset.boundStrict = "1";
+    if (panel.dataset.boundSafe) return;
+    panel.dataset.boundSafe = "1";
 
     const quizSel = panel.querySelector("#quizTargetSelect");
     const btnMod = panel.querySelector("#btnModifierModule1");
@@ -322,8 +290,7 @@ def construire_js_strict() -> str:
     const statusEl = panel.querySelector("#quizEditorStatus");
 
     quizSel.addEventListener("change", () => populateQuestions(panel, true));
-    btnMod.addEventListener("click", (e) => {
-      e.preventDefault();
+    btnMod.addEventListener("click", () => {
       populateQuestions(panel, true);
     });
 
@@ -352,8 +319,7 @@ def construire_js_strict() -> str:
       }
     });
 
-    btnApplyExport.addEventListener("click", (e) => {
-      e.preventDefault();
+    btnApplyExport.addEventListener("click", () => {
       const list = state.questionsByQuiz[state.selectedPath] || [];
       const item = list.find((q) => q.id === qSel.value);
       if (item) {
@@ -361,7 +327,6 @@ def construire_js_strict() -> str:
         item.type = typeSel.value;
       }
 
-      // 1. Appliquer immédiatement dans le quiz courant
       window.updatedQuizQuestions = {
         module: state.selectedLabel,
         path: state.selectedPath,
@@ -371,7 +336,6 @@ def construire_js_strict() -> str:
         new CustomEvent("quizQuestionsApplied", { detail: window.updatedQuizQuestions })
       );
 
-      // 2. Exporter ensuite le fichier JSON
       const jsonStr = JSON.stringify(window.updatedQuizQuestions, null, 2);
       const blob = new Blob([jsonStr], { type: "application/json;charset=utf-8" });
       const url = URL.createObjectURL(blob);
@@ -384,13 +348,12 @@ def construire_js_strict() -> str:
       URL.revokeObjectURL(url);
 
       if (statusEl) {
-        statusEl.textContent = `Modifications appliquées sur ${state.selectedLabel} et exportées en JSON.`;
+        statusEl.textContent = `Appliqué sur ${state.selectedLabel} puis exporté en JSON.`;
       }
     });
   }
 
-  function renderOnlyInsideAutoEval() {
-    // Nettoyer tous les anciens résidus
+  function syncAutoEvalPanel() {
     document.querySelectorAll("#quizModuleSelectorBar").forEach((el) => el.remove());
 
     let panel = document.getElementById("autoEvalQuizPanel");
@@ -399,61 +362,28 @@ def construire_js_strict() -> str:
     }
     bindEvents(panel);
 
-    // Masquer tant que l'utilisateur n'a pas cliqué sur Auto-évaluation
-    if (!state.isAutoEvalActive) {
+    const container = findAutoEvalContainer();
+    if (!container) {
       panel.style.display = "none";
       return;
     }
 
-    const container = findExactAutoEvalContainer();
-    if (container) {
-      if (panel.parentNode !== container) {
-        container.appendChild(panel);
-      }
-      panel.style.display = "block";
-    } else {
-      panel.style.display = "none";
+    if (panel.parentNode !== container) {
+      container.appendChild(panel);
     }
+    panel.style.display = "block";
   }
 
-  // Détecter le clic sur le bouton/onglet Auto-évaluation vs autres onglets du tableau de bord
-  document.addEventListener(
-    "click",
-    (e) => {
-      const clickable = e.target.closest("button, a, [role='tab'], li, .tab, .nav-item");
-      if (!clickable || clickable.closest("#autoEvalQuizPanel")) return;
-
-      const label = (clickable.textContent || "").trim();
-      if (!label) return;
-
-      if (/auto[\s-]*[ée]valuation/i.test(label)) {
-        state.isAutoEvalActive = true;
-        setTimeout(renderOnlyInsideAutoEval, 50);
-      } else if (
-        /(notes|absences|classes|cahier|tp|postes|accueil|tableau\s+de\s+bord|param[èe]tres|d[ée]connexion)/i.test(
-          label
-        )
-      ) {
-        state.isAutoEvalActive = false;
-        renderOnlyInsideAutoEval();
-      }
-    },
-    true
-  );
-
-  function init() {
-    renderOnlyInsideAutoEval();
-    if (document.body && !window.__strictAutoEvalObserver) {
-      window.__strictAutoEvalObserver = true;
-      const obs = new MutationObserver(() => renderOnlyInsideAutoEval());
-      obs.observe(document.body, { childList: true, subtree: true });
-    }
-  }
+  window.addEventListener("load", syncAutoEvalPanel);
+  window.addEventListener("hashchange", syncAutoEvalPanel);
+  document.addEventListener("click", () => {
+    requestAnimationFrame(syncAutoEvalPanel);
+  });
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
+    document.addEventListener("DOMContentLoaded", syncAutoEvalPanel);
   } else {
-    init();
+    syncAutoEvalPanel();
   }
 })();
 """
@@ -480,10 +410,10 @@ def patch_app_js(js_path: Path | None) -> None:
         return
     backup_file(js_path)
     content = js_path.read_text(encoding="utf-8", errors="replace")
-    js_block = construire_js_strict().strip()
+    js_block = construire_js_debloque().strip()
 
     pat_old = re.compile(
-        r'(?:// --- [^\n]*(?:initQuizTargetSelector|initAutoEvalQuizManager|initStrictAutoEvalManager)[^\n]*\n)?\(function\s+(?:initQuizTargetSelector|initAutoEvalQuizManager|initStrictAutoEvalManager)\s*\(\)\s*\{[\s\S]*?\}\)\(\);',
+        r'(?:// --- [^\n]*(?:initQuizTargetSelector|initAutoEvalQuizManager|initStrictAutoEvalManager|initLightAutoEvalManager|initSafeAutoEvalManager)[^\n]*\n)?\(function\s+(?:initQuizTargetSelector|initAutoEvalQuizManager|initStrictAutoEvalManager|initLightAutoEvalManager|initSafeAutoEvalManager)\s*\(\)\s*\{[\s\S]*?\}\)\(\);',
         re.MULTILINE,
     )
     if pat_old.search(content):
