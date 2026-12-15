@@ -1444,7 +1444,9 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 // --- Placement du panneau uniquement dans la zone Auto-évaluation ---
-(function initAutoEvalInsideZone() {
+// --- Gestionnaire Auto-évaluation complet et non bloquant ---
+// --- Gestionnaire Auto-évaluation complet et non bloquant ---
+(function initAutoEvalComplet() {
   const QUIZ_MODULES = [
     { label: "Module 1", path: "www/Module1/index.html", folder: "www/Module1" },
     { label: "Système d'exploitation", path: "www/Module2/systeme_ex/index.html", folder: "www/Module2/systeme_ex" },
@@ -1461,7 +1463,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const state = {
     selectedPath: QUIZ_MODULES[0].path,
     selectedLabel: QUIZ_MODULES[0].label,
-    questionsByQuiz: {}
+    questionsByQuiz: {},
+    timer: null
   };
 
   function defaultQuestionsFor(label) {
@@ -1472,18 +1475,18 @@ document.addEventListener("DOMContentLoaded", () => {
     ];
   }
 
-  function extractQuestions(rawText) {
+  function extractQuestionsFromText(rawText) {
     const list = [];
     try {
       const parsed = JSON.parse(rawText);
       const arr = Array.isArray(parsed) ? parsed : (parsed.questions || parsed.quiz || []);
       if (Array.isArray(arr)) {
         arr.forEach((item, i) => {
-          const t = item.question || item.text || item.intitule || item.title || item.q;
-          if (t) {
+          const title = item.question || item.text || item.intitule || item.title || item.q;
+          if (title) {
             list.push({
               id: item.id || ("q" + (i + 1)),
-              text: String(t).trim(),
+              text: String(title).trim(),
               type: item.type || "choix_multiple"
             });
           }
@@ -1504,11 +1507,12 @@ document.addEventListener("DOMContentLoaded", () => {
     return list;
   }
 
-  async function loadQuestions(modObj) {
+  async function loadQuestionsForModule(modObj) {
     if (state.questionsByQuiz[modObj.path] && state.questionsByQuiz[modObj.path].length > 0) {
       return state.questionsByQuiz[modObj.path];
     }
-    const urls = [
+
+    const candidates = [
       modObj.folder + "/questions.json",
       modObj.folder + "/quiz.json",
       modObj.folder + "/questions.js",
@@ -1516,49 +1520,51 @@ document.addEventListener("DOMContentLoaded", () => {
       modObj.folder + "/app.js",
       modObj.path
     ];
-    for (const u of urls) {
+
+    for (const url of candidates) {
       try {
-        const res = await fetch(u, { cache: "no-store" });
-        if (!res.ok) continue;
-        const txt = await res.text();
-        if (u.endsWith(".html")) {
+        const resp = await fetch(url, { cache: "no-store" });
+        if (!resp.ok) continue;
+        const txt = await resp.text();
+        if (url.endsWith(".html")) {
           const doc = new DOMParser().parseFromString(txt, "text/html");
           const nodes = Array.from(
             doc.querySelectorAll("[data-question], .question-text, .question-item, .quiz-question, fieldset legend")
           );
-          const qDom = nodes
+          const domQ = nodes
             .map((el, i) => {
-              const s = (el.dataset.question || el.textContent || "").trim();
-              if (!s) return null;
-              return { id: "q" + (i + 1), text: s.slice(0, 180), type: el.dataset.type || "choix_multiple" };
+              const t = (el.dataset.question || el.textContent || "").trim();
+              if (!t) return null;
+              return { id: "q" + (i + 1), text: t.slice(0, 180), type: el.dataset.type || "choix_multiple" };
             })
             .filter(Boolean);
-          if (qDom.length > 0) {
-            state.questionsByQuiz[modObj.path] = qDom;
-            return qDom;
+          if (domQ.length > 0) {
+            state.questionsByQuiz[modObj.path] = domQ;
+            return domQ;
           }
         } else {
-          const qExt = extractQuestions(txt);
-          if (qExt.length > 0) {
-            state.questionsByQuiz[modObj.path] = qExt;
-            return qExt;
+          const extracted = extractQuestionsFromText(txt);
+          if (extracted.length > 0) {
+            state.questionsByQuiz[modObj.path] = extracted;
+            return extracted;
           }
         }
       } catch (_) {}
     }
+
     const fb = defaultQuestionsFor(modObj.label);
     state.questionsByQuiz[modObj.path] = fb;
     return fb;
   }
 
-  function isLoginShown() {
+  function isLoginVisible() {
     return Array.from(document.querySelectorAll('input[type="password"]')).some(
-      (el) => el.offsetParent !== null
+      (inp) => inp.offsetParent !== null
     );
   }
 
-  function findAutoEvalZone() {
-    if (isLoginShown()) return null;
+  function findAutoEvalContentContainer() {
+    if (isLoginVisible()) return null;
 
     const blocks = Array.from(document.querySelectorAll("section, div, form, fieldset, article"));
     let best = null;
@@ -1569,18 +1575,16 @@ document.addEventListener("DOMContentLoaded", () => {
       if (el.offsetParent === null) continue;
 
       const meta = ((el.id || "") + " " + (el.className || "")).toLowerCase();
-      if (/(sidebar|aside|navbar|sidenav|login|auth|modal|param|settings|dashboard)/i.test(meta)) {
-        continue;
-      }
+      if (/(sidebar|aside|navbar|sidenav|login|auth|modal|param|settings)/i.test(meta)) continue;
 
       const txt = el.textContent || "";
       const hasQuizLinks = /liens?\s+des?\s+quiz|[ée]dition\s+des?\s+questions/i.test(txt);
-      const hasEval = /auto[\s-]*[ée]valuation/i.test(txt);
-      if (!hasQuizLinks && !hasEval) continue;
+      const hasAutoEval = /auto[\s-]*[ée]valuation/i.test(txt);
+      if (!hasQuizLinks && !hasAutoEval) continue;
 
       let score = 0;
       if (hasQuizLinks) score += 14;
-      if (hasEval) score += 6;
+      if (hasAutoEval) score += 6;
       if (/activ[ée]/i.test(txt) || /enregistrer/i.test(txt)) score += 3;
       if (txt.length < 2500) score += 5;
 
@@ -1592,13 +1596,13 @@ document.addEventListener("DOMContentLoaded", () => {
     return best;
   }
 
-  function createPanel() {
-    const div = document.createElement("div");
-    div.id = "autoEvalQuizPanel";
-    div.style.cssText =
+  function buildPanel() {
+    const panel = document.createElement("div");
+    panel.id = "autoEvalQuizPanel";
+    panel.style.cssText =
       "display:none;width:100%;box-sizing:border-box;margin:12px 0;padding:14px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;clear:both;";
 
-    div.innerHTML = `
+    panel.innerHTML = `
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:10px;">
         <label for="quizTargetSelect" style="font-weight:bold;color:#0f172a;">Quiz à gérer :</label>
         <select id="quizTargetSelect" style="padding:6px 10px;border:1px solid #94a3b8;border-radius:4px;background:#fff;color:#0f172a;min-width:220px;"></select>
@@ -1606,16 +1610,20 @@ document.addEventListener("DOMContentLoaded", () => {
           Modifier
         </button>
       </div>
+
       <div id="quizQuestionsEditorBox" style="display:none;padding-top:10px;border-top:1px dashed #cbd5e1;">
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:8px;">
           <label for="questionListSelect" style="font-weight:bold;color:#0f172a;">Question :</label>
           <select id="questionListSelect" style="padding:6px 10px;border:1px solid #94a3b8;border-radius:4px;background:#fff;color:#0f172a;min-width:280px;max-width:100%;"></select>
+
           <label for="questionTypeSelect" style="font-weight:bold;color:#0f172a;">Type de question :</label>
           <select id="questionTypeSelect" style="padding:6px 10px;border:1px solid #94a3b8;border-radius:4px;background:#fff;color:#0f172a;"></select>
         </div>
+
         <div style="margin-bottom:10px;">
           <input type="text" id="questionTextInput" placeholder="Texte de la question sélectionnée..." style="width:100%;box-sizing:border-box;padding:7px 10px;border:1px solid #94a3b8;border-radius:4px;background:#fff;color:#0f172a;" />
         </div>
+
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
           <button type="button" id="btnApplyExportQuiz" style="padding:6px 14px;background:#0f766e;color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:bold;">
             Appliquer &amp; Exporter
@@ -1625,7 +1633,7 @@ document.addEventListener("DOMContentLoaded", () => {
       </div>
     `;
 
-    const quizSel = div.querySelector("#quizTargetSelect");
+    const quizSel = panel.querySelector("#quizTargetSelect");
     QUIZ_MODULES.forEach((m) => {
       const opt = document.createElement("option");
       opt.value = m.path;
@@ -1633,7 +1641,7 @@ document.addEventListener("DOMContentLoaded", () => {
       quizSel.appendChild(opt);
     });
 
-    const typeSel = div.querySelector("#questionTypeSelect");
+    const typeSel = panel.querySelector("#questionTypeSelect");
     QUESTION_TYPES.forEach((t) => {
       const opt = document.createElement("option");
       opt.value = t.value;
@@ -1641,10 +1649,10 @@ document.addEventListener("DOMContentLoaded", () => {
       typeSel.appendChild(opt);
     });
 
-    return div;
+    return panel;
   }
 
-  async function fillQuestions(panel, openEditor) {
+  async function populateQuestions(panel, openEditor) {
     const quizSel = panel.querySelector("#quizTargetSelect");
     const qSel = panel.querySelector("#questionListSelect");
     const typeSel = panel.querySelector("#questionTypeSelect");
@@ -1657,7 +1665,7 @@ document.addEventListener("DOMContentLoaded", () => {
     state.selectedLabel = modObj.label;
     window.activeQuizFile = modObj.path;
 
-    const list = await loadQuestions(modObj);
+    const list = await loadQuestionsForModule(modObj);
     qSel.innerHTML = "";
     list.forEach((q, i) => {
       const opt = document.createElement("option");
@@ -1675,9 +1683,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (status) status.textContent = `${list.length} question(s) chargée(s) pour ${modObj.label}.`;
   }
 
-  function wirePanel(panel) {
-    if (panel.dataset.wiredZone) return;
-    panel.dataset.wiredZone = "1";
+  function bindEvents(panel) {
+    if (panel.dataset.boundComplet) return;
+    panel.dataset.boundComplet = "1";
 
     const quizSel = panel.querySelector("#quizTargetSelect");
     const btnMod = panel.querySelector("#btnModifierModule1");
@@ -1687,8 +1695,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const btnExport = panel.querySelector("#btnApplyExportQuiz");
     const status = panel.querySelector("#quizEditorStatus");
 
-    quizSel.addEventListener("change", () => fillQuestions(panel, true));
-    btnMod.addEventListener("click", () => fillQuestions(panel, true));
+    quizSel.addEventListener("change", () => populateQuestions(panel, true));
+    btnMod.addEventListener("click", () => populateQuestions(panel, true));
 
     qSel.addEventListener("change", () => {
       const list = state.questionsByQuiz[state.selectedPath] || [];
@@ -1746,27 +1754,32 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  function refreshZone() {
+  function syncPanel() {
     document.querySelectorAll("#quizModuleSelectorBar").forEach((el) => el.remove());
 
     let panel = document.getElementById("autoEvalQuizPanel");
-    if (!panel) panel = createPanel();
-    wirePanel(panel);
+    if (!panel) panel = buildPanel();
+    bindEvents(panel);
 
-    const zone = findAutoEvalZone();
-    if (!zone) {
+    const container = findAutoEvalContentContainer();
+    if (!container) {
       panel.style.display = "none";
       return;
     }
-    if (panel.parentNode !== zone) zone.appendChild(panel);
+    if (panel.parentNode !== container) container.appendChild(panel);
     panel.style.display = "block";
   }
 
-  document.addEventListener("DOMContentLoaded", refreshZone);
-  window.addEventListener("load", refreshZone);
-  window.addEventListener("hashchange", refreshZone);
+  function scheduleSync() {
+    if (state.timer) clearTimeout(state.timer);
+    state.timer = setTimeout(syncPanel, 150);
+  }
+
+  document.addEventListener("DOMContentLoaded", scheduleSync);
+  window.addEventListener("load", scheduleSync);
+  window.addEventListener("hashchange", scheduleSync);
   document.addEventListener("click", (e) => {
     if (e.target && e.target.closest && e.target.closest("#autoEvalQuizPanel")) return;
-    setTimeout(refreshZone, 150);
+    scheduleSync();
   });
 })();
