@@ -1,0 +1,307 @@
+{
+  "module": "Module 2",
+  "theme": "Word",
+  "total_questions": 25,
+  "questions": [
+    {
+      "id": 1,
+      "question": "Qu'est-ce qu'un logiciel de traitement de texte (Texteur) ?",
+      "options": [
+        "Un logiciel d'application permettant d'élaborer, mettre en forme et imprimer un document texte",
+        "Un système d'exploitation",
+        "Un logiciel de calcul financier uniquement",
+        "Un navigateur Internet"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 2,
+      "question": "Lequel de ces logiciels est un traitement de texte ?",
+      "options": [
+        "Microsoft Word / OpenOffice Writer",
+        "Microsoft Excel",
+        "Explorateur Windows",
+        "WinRAR"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 3,
+      "question": "Quels sont les trois éléments principaux de la fenêtre Microsoft Word ?",
+      "options": [
+        "Le ruban, la zone de rédaction et la barre d'état",
+        "La barre de formule et les cellules A1:Z10",
+        "L'arborescence des disques C et D",
+        "La corbeille et le panneau de configuration"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 4,
+      "question": "Quelles informations affiche la barre d'état en bas de la fenêtre Word ?",
+      "options": [
+        "Numéro de page, nombre de mots, langue, modes d'affichage et zoom",
+        "Les dossiers du disque dur",
+        "Les formules mathématiques",
+        "La vitesse du processeur"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 5,
+      "question": "Quelle touche permet de créer un nouveau paragraphe lors de la saisie ?",
+      "options": [
+        "Entrée",
+        "Espace",
+        "Tabulation",
+        "Echap"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 6,
+      "question": "Quelle règle de saisie doit-on respecter entre deux mots ?",
+      "options": [
+        "Séparer les mots par un seul espace",
+        "Laisser une ligne vide entre chaque mot",
+        "Appuyer sur Entrée après chaque mot",
+        "Ne mettre aucun espace"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 7,
+      "question": "Comment sélectionne-t-on rapidement un mot dans Word ?",
+      "options": [
+        "En faisant un double-clic sur le mot",
+        "En appuyant sur Alt + F4",
+        "En cliquant sur Fichier",
+        "En changeant la police"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 8,
+      "question": "Comment sélectionne-t-on une ligne entière depuis la marge gauche ?",
+      "options": [
+        "Placer le pointeur dans la marge gauche de la ligne et cliquer une fois",
+        "Cliquer trois fois au milieu d'un mot",
+        "Appuyer sur Suppr",
+        "Réduire la fenêtre"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 9,
+      "question": "Dans quel groupe de l'onglet Accueil trouve-t-on Couper, Copier et Coller ?",
+      "options": [
+        "Presse-papiers",
+        "Illustrations",
+        "Arrière-plan de page",
+        "Pages"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 10,
+      "question": "Que signalent les soulignements ondulés rouges et verts dans Word ?",
+      "options": [
+        "Rouge : faute d'orthographe ; Vert : erreur de grammaire",
+        "Rouge : texte copié ; Vert : texte imprimé",
+        "Rouge : lien web ; Vert : tableau",
+        "Ils n'ont aucune signification"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 11,
+      "question": "Quels sont les 4 niveaux hiérarchiques d'un document Word ?",
+      "options": [
+        "Caractère, Paragraphe, Page et Section",
+        "Ligne, Colonne, Cellule et Feuille",
+        "Dossier, Fichier, Racine et Icône",
+        "Titre, Image, Forme et Graphique"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 12,
+      "question": "Où modifie-t-on la police, la taille, le gras, l'italique et la couleur du texte ?",
+      "options": [
+        "Dans le groupe Police de l'onglet Accueil (ou la mini barre d'outils)",
+        "Dans le groupe Tableaux de l'onglet Insertion",
+        "Dans l'Explorateur Windows",
+        "Dans la barre d'état"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 13,
+      "question": "Quelle est la différence entre « Interligne » et « Espacement avant/après » ?",
+      "options": [
+        "L'interligne est l'espace entre les lignes d'un paragraphe ; l'espacement est la distance avant ou après le paragraphe",
+        "Les deux changent la couleur de la page",
+        "L'interligne ne s'applique qu'aux tableaux",
+        "L'espacement modifie la taille des images"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 14,
+      "question": "Quels sont les 4 types d'alignement d'un paragraphe ?",
+      "options": [
+        "À gauche, Centré, À droite et Justifié",
+        "Haut, Bas, Diagonal et Circulaire",
+        "Portrait et Paysage",
+        "Gras et Italique"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 15,
+      "question": "Quel est le rôle du bouton « Reproduire la mise en forme » (pinceau) ?",
+      "options": [
+        "Copier la mise en forme d'un texte pour l'appliquer à un autre texte",
+        "Supprimer tout le document",
+        "Insérer un tableau",
+        "Renommer le fichier"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 16,
+      "question": "Comment appelle-t-on l'intersection d'une ligne et d'une colonne dans un tableau ?",
+      "options": [
+        "Une cellule",
+        "Une marge",
+        "Un en-tête",
+        "Une section"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 17,
+      "question": "Dans quel onglet insère-t-on un tableau, une image, des formes, un WordArt ou un SmartArt ?",
+      "options": [
+        "Onglet Insertion",
+        "Onglet Révision",
+        "Onglet Affichage",
+        "Onglet Publipostage"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 18,
+      "question": "Quels formats d'images sont supportés par Microsoft Word ?",
+      "options": [
+        "JPG (JPEG), PNG, BMP et WMF",
+        "MP3 et WAV",
+        "XLSX et CSV",
+        "EXE et COM"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 19,
+      "question": "Quels groupes composent l'onglet « Format » sous « Outils Image » ?",
+      "options": [
+        "Ajuster, Style d'image, Organiser et Taille",
+        "Formules, Fonctions et Graphiques",
+        "Puces et Numérotation",
+        "Marges et Orientation"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 20,
+      "question": "Quelles sont les deux orientations possibles d'une page dans Word ?",
+      "options": [
+        "Portrait et Paysage",
+        "Gauche et Droite",
+        "Gras et Souligné",
+        "Recto et Verso"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 21,
+      "question": "Que sont l'en-tête et le pied de page ?",
+      "options": [
+        "Des bandes horizontales affichées en haut et en bas des pages du document",
+        "Des formules de calcul",
+        "Des icônes du bureau Windows",
+        "Des bordures de cellules Excel"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 22,
+      "question": "Dans quel cas utilise-t-on les « Sections » dans un document Word ?",
+      "options": [
+        "Pour appliquer une mise en page différente (colonnes, numérotation partielle, en-têtes différents) à une partie du document",
+        "Uniquement pour changer la couleur du texte",
+        "Uniquement pour enregistrer le fichier",
+        "Pour fermer Word"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 23,
+      "question": "Où trouve-t-on la commande « Bordures de page » ?",
+      "options": [
+        "Onglet Mise en page, groupe Arrière-plan de page",
+        "Onglet Accueil, groupe Presse-papiers",
+        "Dans la barre d'état",
+        "Dans la corbeille"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 24,
+      "question": "Dans l'activité pratique N°8, quelles sont les marges demandées ?",
+      "options": [
+        "Gauche : 2,5 cm ; Droite : 2,5 cm ; Haut : 2 cm ; Bas : 2 cm",
+        "Gauche : 1 cm ; Droite : 1 cm ; Haut : 1 cm ; Bas : 1 cm",
+        "Gauche : 5 cm ; Droite : 5 cm ; Haut : 4 cm ; Bas : 4 cm",
+        "0 cm partout"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 25,
+      "question": "Comment accède-t-on aux paramètres d'impression d'un document Word ?",
+      "options": [
+        "Menu Fichier > Imprimer",
+        "Onglet Insertion > Tableau",
+        "Double-clic sur la règle",
+        "Touche Echap"
+      ],
+      "reponse": 0,
+      "points": 1
+    }
+  ]
+}

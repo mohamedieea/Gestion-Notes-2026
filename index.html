@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="css/style.css" />
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎓</text></svg>" />
 </head>
 <body>
   <div id="auth-screen" style="position:fixed; inset:0; background:#111827; color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; z-index:99999;">
@@ -908,8 +909,10 @@
         quizProfQuestions = JSON.parse(saved);
       } else {
         try {
-          const res = await fetch(`Module 2/${folderName}/data/quiz.json?t=${Date.now()}`);
-          const json = await res.json();
+          const url = new URL(`Module 2/${folderName}/data/quiz.json`, window.location.href).href + `?t=${Date.now()}`;
+          const res = await fetch(url);
+          if (!res.ok) throw new Error("Fichier introuvable (" + res.status + ") : " + url);
+          const json = JSON.parse(await res.text());
           quizProfQuestions = json.questions || [];
         } catch (e) {
           console.error("Erreur chargement quiz.json:", e);
