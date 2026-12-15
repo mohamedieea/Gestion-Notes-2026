@@ -2165,6 +2165,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 // --- Liste déroulante stricte des 4 quiz (index.html) + bouton Modifier ---
 // --- Injection garantie de la liste des 4 quiz + bouton Modifier ---
+// --- Gestionnaire sélecteur Quiz (4 index.html) dans l'espace prof/admin ---
 (function initQuizTargetSelector() {
   const QUIZ_INDEX_TARGETS = [
     { label: "Module 1", path: "www/Module1/index.html" },
@@ -2173,36 +2174,114 @@ document.addEventListener("DOMContentLoaded", () => {
     { label: "Tableur", path: "www/Module2/Excel/index.html" }
   ];
 
-  function syncTarget(selectedPath, selectedLabel) {
+  function findAdminContainer() {
+    const candidates = Array.from(
+      document.querySelectorAll("section, div, form, fieldset, article")
+    );
+    for (const el of candidates) {
+      if (el.id === "quizModuleSelectorBar") continue;
+      const txt = (el.textContent || "");
+      const hasAdminSignals =
+        /liens?\s+des?\s+quiz/i.test(txt) ||
+        /activ[ée]/i.test(txt) ||
+        /d[ée]sactiv[ée]/i.test(txt) ||
+        /enregistrer/i.test(txt) ||
+        /modification/i.test(txt) ||
+        /admin/i.test(el.id || "") ||
+        /admin/i.test(el.className || "");
+      const isVisible = el.offsetParent !== null || getComputedStyle(el).display !== "none";
+      if (hasAdminSignals && isVisible && el.querySelector("input, select, button")) {
+        return el;
+      }
+    }
+    return null;
+  }
+
+  function syncQuizSelection(selectedPath, selectedLabel) {
     if (!selectedPath) return;
     window.activeQuizFile = selectedPath;
     window.activeQuizIndex = selectedPath;
+    window.selectedQuizModule = { label: selectedLabel, path: selectedPath };
 
-    const linkInput = document.querySelector(
-      'input[name*="quiz" i], input[id*="quiz" i], input[placeholder*="www/" i]'
-    );
-    if (linkInput && linkInput.type !== "hidden") {
-      linkInput.value = selectedPath;
-      linkInput.dispatchEvent(new Event("input", { bubbles: true }));
-      linkInput.dispatchEvent(new Event("change", { bubbles: true }));
+    const inputs = Array.from(document.querySelectorAll("input"));
+    const targetInput = inputs.find((inp) => {
+      if (inp.type === "hidden" || inp.type === "password") return false;
+      const hint = ((inp.id || "") + " " + (inp.name || "") + " " + (inp.placeholder || "")).toLowerCase();
+      return hint.includes("quiz") || hint.includes("lien") || hint.includes("url") || hint.includes("www/");
+    });
+    if (targetInput) {
+      targetInput.value = selectedPath;
+      targetInput.dispatchEvent(new Event("input", { bubbles: true }));
+      targetInput.dispatchEvent(new Event("change", { bubbles: true }));
     }
 
-    const accessLink = Array.from(document.querySelectorAll("a")).find((a) =>
-      /acc[ée]der\s+au\s+quiz/i.test(a.textContent || "")
-    );
-    if (accessLink) {
-      accessLink.setAttribute("href", selectedPath);
-      if (selectedLabel) {
-        accessLink.textContent = "Accéder au Quiz " + selectedLabel;
-      }
-    }
-
-    if (window.appController && typeof window.appController.setActiveQuizFile === "function") {
+    if (typeof window.chargerConfigQuiz === "function") {
+      window.chargerConfigQuiz(selectedPath, selectedLabel);
+    } else if (window.appController && typeof window.appController.setActiveQuizFile === "function") {
       window.appController.setActiveQuizFile(selectedPath);
+    }
+
+    document.dispatchEvent(
+      new CustomEvent("quizTargetChanged", {
+        detail: { label: selectedLabel, path: selectedPath }
+      })
+    );
+  }
+
+  function populateSelect(sel) {
+    if (!sel) return;
+    const prevValue = sel.value;
+    sel.innerHTML = "";
+    QUIZ_INDEX_TARGETS.forEach((item) => {
+      const opt = document.createElement("option");
+      opt.value = item.path;
+      opt.textContent = item.label;
+      sel.appendChild(opt);
+    });
+    const matched = QUIZ_INDEX_TARGETS.some((t) => t.path === prevValue);
+    sel.value = matched ? prevValue : QUIZ_INDEX_TARGETS[0].path;
+    const curOpt = sel.options[sel.selectedIndex];
+    syncQuizSelection(sel.value, curOpt ? curOpt.textContent : QUIZ_INDEX_TARGETS[0].label);
+  }
+
+  function attachEvents(sel, btnMod) {
+    if (sel && !sel.dataset.boundQuizSelector) {
+      sel.dataset.boundQuizSelector = "1";
+      sel.addEventListener("change", () => {
+        const opt = sel.options[sel.selectedIndex];
+        syncQuizSelection(sel.value, opt ? opt.textContent : "");
+      });
+    }
+
+    if (btnMod && !btnMod.dataset.boundQuizModifier) {
+      btnMod.dataset.boundQuizModifier = "1";
+      btnMod.addEventListener(
+        "click",
+        (e) => {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          const opt = sel && sel.options[sel.selectedIndex];
+          const chosenPath = (sel && sel.value) || window.activeQuizFile || QUIZ_INDEX_TARGETS[0].path;
+          const chosenLabel = opt ? opt.textContent : QUIZ_INDEX_TARGETS[0].label;
+          syncQuizSelection(chosenPath, chosenLabel);
+
+          if (typeof window.openFullQuizEditor === "function") {
+            window.openFullQuizEditor(chosenLabel, chosenPath);
+          } else if (
+            window.appController &&
+            typeof window.appController.openQuizEditor === "function"
+          ) {
+            window.appController.openQuizEditor(chosenLabel, chosenPath);
+          } else {
+            alert("Édition du quiz : " + chosenLabel + " (" + chosenPath + ")");
+          }
+        },
+        true
+      );
     }
   }
 
-  function ensureBarInDOM() {
+  function placeSelectorInsideAdmin() {
     if (!document.body) return;
     let bar = document.getElementById("quizModuleSelectorBar");
     if (!bar) {
@@ -2210,7 +2289,7 @@ document.addEventListener("DOMContentLoaded", () => {
       bar.id = "quizModuleSelectorBar";
       bar.className = "quiz-module-bar";
       bar.style.cssText =
-        "display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0;padding:8px 12px;background:#f0f4f8;border:1px solid #cbd5e1;border-radius:6px;";
+        "display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;padding:8px 12px;background:#f0f4f8;border:1px solid #cbd5e1;border-radius:6px;";
 
       const lbl = document.createElement("label");
       lbl.htmlFor = "quizTargetSelect";
@@ -2233,81 +2312,34 @@ document.addEventListener("DOMContentLoaded", () => {
       bar.appendChild(lbl);
       bar.appendChild(sel);
       bar.appendChild(btn);
+    }
 
-      const anchor =
-        document.querySelector('[id*="module1" i], [class*="module1" i], [id*="quiz" i]') ||
-        document.body.firstElementChild;
-      if (anchor && anchor.parentNode) {
-        anchor.parentNode.insertBefore(bar, anchor.nextSibling);
-      } else {
-        document.body.prepend(bar);
-      }
+    const adminBox = findAdminContainer();
+    if (adminBox && bar.parentNode !== adminBox) {
+      adminBox.insertBefore(bar, adminBox.firstChild);
     }
 
     const sel = document.getElementById("quizTargetSelect");
     const btnMod = document.getElementById("btnModifierModule1");
-
     if (sel && sel.options.length !== QUIZ_INDEX_TARGETS.length) {
-      sel.innerHTML = "";
-      QUIZ_INDEX_TARGETS.forEach((item) => {
-        const opt = document.createElement("option");
-        opt.value = item.path;
-        opt.textContent = item.label;
-        sel.appendChild(opt);
-      });
-      sel.selectedIndex = 0;
-      syncTarget(sel.value, sel.options[0].textContent);
+      populateSelect(sel);
     }
-
-    if (sel && !sel.dataset.boundQuizSelector) {
-      sel.dataset.boundQuizSelector = "1";
-      sel.addEventListener("change", () => {
-        const chosenOpt = sel.options[sel.selectedIndex];
-        syncTarget(sel.value, chosenOpt ? chosenOpt.textContent : "");
-      });
-    }
-
-    if (btnMod && !btnMod.dataset.boundQuizModifier) {
-      btnMod.dataset.boundQuizModifier = "1";
-      btnMod.addEventListener(
-        "click",
-        (e) => {
-          e.preventDefault();
-          e.stopImmediatePropagation();
-          const chosenOpt = sel && sel.options[sel.selectedIndex];
-          const chosenPath = (sel && sel.value) || window.activeQuizFile || "www/Module1/index.html";
-          const chosenLabel = chosenOpt ? chosenOpt.textContent : "Module 1";
-          window.activeQuizFile = chosenPath;
-
-          if (typeof window.openFullQuizEditor === "function") {
-            window.openFullQuizEditor(chosenLabel, chosenPath);
-          } else if (
-            window.appController &&
-            typeof window.appController.openQuizEditor === "function"
-          ) {
-            window.appController.openQuizEditor(chosenLabel, chosenPath);
-          } else {
-            alert("Modification du quiz : " + chosenLabel + " (" + chosenPath + ")");
-          }
-        },
-        true
-      );
-    }
+    attachEvents(sel, btnMod);
   }
 
-  function startObserver() {
-    ensureBarInDOM();
-    if (document.body && !window.__quizBarObserverAttached) {
-      window.__quizBarObserverAttached = true;
-      const obs = new MutationObserver(() => ensureBarInDOM());
-      obs.observe(document.body, { childList: true, subtree: true });
+  function initAdminObserver() {
+    placeSelectorInsideAdmin();
+    if (document.body && !window.__quizAdminObserverAttached) {
+      window.__quizAdminObserverAttached = true;
+      const obs = new MutationObserver(() => placeSelectorInsideAdmin());
+      obs.observe(document.body, { childList: true, subtree: true, attributes: true });
     }
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", startObserver);
+    document.addEventListener("DOMContentLoaded", initAdminObserver);
   } else {
-    startObserver();
+    initAdminObserver();
   }
-  window.addEventListener("load", ensureBarInDOM);
+  window.addEventListener("load", placeSelectorInsideAdmin);
 })();
