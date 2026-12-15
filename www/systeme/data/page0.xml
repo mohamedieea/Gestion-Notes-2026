@@ -1,0 +1,50 @@
+﻿<?xml version="1.0" encoding="UTF-8"?><d>
+<fond><data><![CDATA[images/backbase-v4.png]]></data>
+</fond>
+<fond2><data><![CDATA[images/secondbackbase-v4.png]]></data>
+</fond2>
+<prefond><data><![CDATA[images/backbase-v2.png]]></data></prefond>
+<title><n>0</n><data><![CDATA[]]></data></title>
+<transition><data><![CDATA[Direct]]></data></transition>
+<messagefalse><data><![CDATA[Réponse incorrecte !]]></data></messagefalse>
+<scriptdiapo><data><![CDATA[]]></data></scriptdiapo>
+<scriptloop><data><![CDATA[]]></data></scriptloop>
+<nbpages><data>28</data></nbpages>
+<domainesliste><data><![CDATA[G&eacute;n&eacute;ral||||||||||||||||||||]]></data></domainesliste>
+<bq><d></d></bq>
+<param><d><![CDATA[central ]]></d></param>
+<pq><d>0</d></pq>
+<pddf><ddf>0</ddf></pddf>
+<swt><d>0</d></swt>
+<progsave><d></d><cp></cp></progsave>
+<cadre><data>0</data></cadre>
+<header><data>0</data></header>
+<footer><data>0</data></footer>
+<tunik><d>0</d></tunik>
+<bloc><type>material-top-bar</type><ids></ids><st></st><x>-1</x><y>-1</y><w>964</w><h>104</h><x2>-1</x2><y2>-1</y2><w2>484</w2><h2>70</h2><o>0</o><o2>0</o2><acl>0</acl><pp>0</pp><an>1</an><de>0</de><di>0</di><dedi>0</dedi><domaine>0</domaine><text><![CDATA[]]></text><data><![CDATA[]]></data><color>#000000</color>
+<selectcolor>#91D2C0</selectcolor>
+<ind>2</ind>
+</bloc><bloc><type>img</type>
+<src>images/docs-icon.png</src>
+<ids></ids><st></st><x>154</x><y>196</y><w>178</w><h>178</h><x2>151</x2><y2>194</y2><w2>178</w2><h2>178</h2><o>0</o><o2>0</o2><acl>0</acl><pp>0</pp><an>1</an><de>0</de><di>0</di><dedi>0</dedi>
+<cssadd></cssadd>
+<ind>1</ind>
+<field1></field1>
+<field2></field2>
+<contenu7></contenu7>
+</bloc>
+<bloc><type>text</type><fts>28</fts><fts2>17</fts2>
+<ids></ids><st></st><x>234</x><y>12</y><w>470</w><h>88</h><x2>5</x2><y2>16</y2><w2>470</w2><h2>88</h2><o>0</o><o2>0</o2><acl>0</acl><pp>0</pp><an>1</an><de>0</de><di>0</di><dedi>0</dedi><text><![CDATA[<B>Lyc&eacute;e bnou alyassamine</B><br><B>Informatique</B><BR><BR><br>]]></text><contentpath></contentpath><contentpathsecond></contentpathsecond><color>#000000</color><align>Center</align>
+<css>border: solid 0px #808080;</css><ind>2</ind></bloc><bloc><type>textscrool</type><fts>26</fts><fts2>24</fts2>
+<ids>title</ids><st></st><x>314</x><y>234</y><w>434</w><h>102</h><x2>-231</x2><y2>-1</y2><w2>942</w2><h2>58</h2><o>0</o><o2>0</o2><acl>0</acl><pp>0</pp><boite>bdbullewhite</boite><an>24</an><de>0</de><di>0</di><dedi>0</dedi><text><![CDATA[<P class=MsoNormal style="MARGIN: 0cm 0cm 8pt"><B><SPAN color="red"><font color=red><SPAN size="3" face="Calibri">Auto-&eacute;valuation en système informatique</SPAN><o:p></o:p></font></SPAN></B></P>]]></text><contentpath>cloud978b58b-1b2b-16047045.png;White;#0B243B;2;638;464;31;31;667;485;23;23;690;501;21;21;714;516;10;10;</contentpath><contentpathsecond></contentpathsecond><color>#000000</color><align>LeftCenter</align>
+<css>border-top: solid 2px #0B243B;border-bottom: solid 2px #0B243B;background-color:White;</css><ind>3</ind></bloc><bloc><type>button</type>
+<url>data/page1.xml</url>
+<fts>25</fts><fts2>16</fts2>
+<ids></ids><st></st><x>263</x><y>468</y><w>424</w><h>86</h><x2>28</x2><y2>468</y2><w2>424</w2><h2>86</h2><o>0</o><o2>0</o2><acl>0</acl><pp>0</pp><an>14</an><de>0</de><di>0</di><dedi>0</dedi><domaine>0</domaine>
+<text><![CDATA[Cliquer pour commencer]]></text>
+<contenu5>1</contenu5>
+<color>#000000</color>
+<ind>3</ind>
+<css>font-family: 'Century Gothic', CenturyGothic, AppleGothic, sans-serif !important;</css>
+</bloc>
+</d>
