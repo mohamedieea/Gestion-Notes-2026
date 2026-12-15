@@ -4,13 +4,12 @@ from pathlib import Path
 
 PROJECT_DIR = Path(r"C:\Users\mohamed\Documents\GitHub\Gestion-Notes-2026")
 INDEX_HTML = PROJECT_DIR / "index.html"
-WWW_DIR = PROJECT_DIR / "www"
 
-QUIZ_OPTIONS = [
-    ("Module 1", "www/Module1/index.html"),
-    ("Système d'exploitation", "www/Module2/systeme_ex/index.html"),
-    ("Traitement de texte", "www/Module2/Word/index.html"),
-    ("Tableur", "www/Module2/Excel/index.html"),
+QUIZ_TARGETS = [
+    {"label": "Module 1", "path": "www/Module1/index.html"},
+    {"label": "Système d'exploitation", "path": "www/Module2/systeme_ex/index.html"},
+    {"label": "Traitement de texte", "path": "www/Module2/Word/index.html"},
+    {"label": "Tableur", "path": "www/Module2/Excel/index.html"},
 ]
 
 
@@ -30,32 +29,34 @@ def trouver_app_js(base_dir: Path) -> Path | None:
 
 
 def backup_file(path: Path) -> None:
+    if not path.exists():
+        return
     bak = path.with_suffix(path.suffix + ".bak")
     if not bak.exists():
         shutil.copy2(path, bak)
 
 
-def construire_html() -> str:
-    opts = "\n    ".join(
-        f'<option value="{path}">{label}</option>' for label, path in QUIZ_OPTIONS
+def construire_html_barre() -> str:
+    options_html = "\n    ".join(
+        f'<option value="{t["path"]}">{t["label"]}</option>' for t in QUIZ_TARGETS
     )
     return f"""
-<!-- Liste déroulante des 4 quiz (index.html) + bouton Modifier -->
-<div id="quizModuleSelectorBar" class="quiz-module-bar" style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;padding:6px 10px;background:#f0f4f8;border:1px solid #cbd5e1;border-radius:6px;">
-  <label for="quizTargetSelect" style="font-weight:bold;font-size:13px;">Quiz :</label>
-  <select id="quizTargetSelect" style="padding:5px 10px;border-radius:4px;border:1px solid #94a3b8;background:#fff;font-weight:500;">
-    {opts}
+<!-- Barre liste déroulante des 4 quiz + bouton Modifier -->
+<div id="quizModuleSelectorBar" class="quiz-module-bar" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0;padding:8px 12px;background:#f0f4f8;border:1px solid #cbd5e1;border-radius:6px;z-index:50;">
+  <label for="quizTargetSelect" style="font-weight:bold;font-size:13px;color:#0f172a;">Quiz :</label>
+  <select id="quizTargetSelect" style="padding:6px 10px;border-radius:4px;border:1px solid #94a3b8;background:#ffffff;color:#0f172a;font-weight:500;min-width:210px;">
+    {options_html}
   </select>
-  <button type="button" id="btnModifierModule1" class="btn btn-modifier-m1" style="padding:5px 12px;background:#0489B1;color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:bold;">
+  <button type="button" id="btnModifierModule1" class="btn btn-modifier-m1" style="padding:6px 14px;background:#0489B1;color:#ffffff;border:none;border-radius:4px;cursor:pointer;font-weight:bold;">
     Modifier
   </button>
 </div>
 """
 
 
-def construire_js() -> str:
+def construire_js_injection() -> str:
     return """
-// --- Liste déroulante stricte des 4 quiz (index.html) + bouton Modifier ---
+// --- Injection garantie de la liste des 4 quiz + bouton Modifier ---
 (function initQuizTargetSelector() {
   const QUIZ_INDEX_TARGETS = [
     { label: "Module 1", path: "www/Module1/index.html" },
@@ -64,7 +65,7 @@ def construire_js() -> str:
     { label: "Tableur", path: "www/Module2/Excel/index.html" }
   ];
 
-  function syncQuizLinkAndInput(selectedPath, selectedLabel) {
+  function syncTarget(selectedPath, selectedLabel) {
     if (!selectedPath) return;
     window.activeQuizFile = selectedPath;
     window.activeQuizIndex = selectedPath;
@@ -93,71 +94,114 @@ def construire_js() -> str:
     }
   }
 
-  function populateSelect() {
-    const sel = document.getElementById("quizTargetSelect");
-    if (!sel) return;
+  function ensureBarInDOM() {
+    if (!document.body) return;
+    let bar = document.getElementById("quizModuleSelectorBar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "quizModuleSelectorBar";
+      bar.className = "quiz-module-bar";
+      bar.style.cssText =
+        "display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0;padding:8px 12px;background:#f0f4f8;border:1px solid #cbd5e1;border-radius:6px;";
 
-    sel.innerHTML = "";
-    QUIZ_INDEX_TARGETS.forEach((item) => {
-      const opt = document.createElement("option");
-      opt.value = item.path;
-      opt.textContent = item.label;
-      sel.appendChild(opt);
-    });
+      const lbl = document.createElement("label");
+      lbl.htmlFor = "quizTargetSelect";
+      lbl.textContent = "Quiz :";
+      lbl.style.cssText = "font-weight:bold;font-size:13px;color:#0f172a;";
 
-    if (sel.options.length > 0) {
-      sel.selectedIndex = 0;
-      syncQuizLinkAndInput(sel.value, sel.options[0].textContent || "Module 1");
+      const sel = document.createElement("select");
+      sel.id = "quizTargetSelect";
+      sel.style.cssText =
+        "padding:6px 10px;border-radius:4px;border:1px solid #94a3b8;background:#ffffff;color:#0f172a;font-weight:500;min-width:210px;";
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "btnModifierModule1";
+      btn.className = "btn btn-modifier-m1";
+      btn.textContent = "Modifier";
+      btn.style.cssText =
+        "padding:6px 14px;background:#0489B1;color:#ffffff;border:none;border-radius:4px;cursor:pointer;font-weight:bold;";
+
+      bar.appendChild(lbl);
+      bar.appendChild(sel);
+      bar.appendChild(btn);
+
+      const anchor =
+        document.querySelector('[id*="module1" i], [class*="module1" i], [id*="quiz" i]') ||
+        document.body.firstElementChild;
+      if (anchor && anchor.parentNode) {
+        anchor.parentNode.insertBefore(bar, anchor.nextSibling);
+      } else {
+        document.body.prepend(bar);
+      }
     }
-  }
 
-  function bindSelectorEvents() {
     const sel = document.getElementById("quizTargetSelect");
     const btnMod = document.getElementById("btnModifierModule1");
+
+    if (sel && sel.options.length !== QUIZ_INDEX_TARGETS.length) {
+      sel.innerHTML = "";
+      QUIZ_INDEX_TARGETS.forEach((item) => {
+        const opt = document.createElement("option");
+        opt.value = item.path;
+        opt.textContent = item.label;
+        sel.appendChild(opt);
+      });
+      sel.selectedIndex = 0;
+      syncTarget(sel.value, sel.options[0].textContent);
+    }
 
     if (sel && !sel.dataset.boundQuizSelector) {
       sel.dataset.boundQuizSelector = "1";
       sel.addEventListener("change", () => {
-        const chosenPath = sel.value;
-        const chosenLabel =
-          sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : "";
-        syncQuizLinkAndInput(chosenPath, chosenLabel);
+        const chosenOpt = sel.options[sel.selectedIndex];
+        syncTarget(sel.value, chosenOpt ? chosenOpt.textContent : "");
       });
     }
 
     if (btnMod && !btnMod.dataset.boundQuizModifier) {
       btnMod.dataset.boundQuizModifier = "1";
-      btnMod.addEventListener("click", (e) => {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        const chosenPath = (sel && sel.value) || window.activeQuizFile || "www/Module1/index.html";
-        const chosenLabel =
-          sel && sel.options[sel.selectedIndex]
-            ? sel.options[sel.selectedIndex].textContent
-            : "Module 1";
-        window.activeQuizFile = chosenPath;
+      btnMod.addEventListener(
+        "click",
+        (e) => {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          const chosenOpt = sel && sel.options[sel.selectedIndex];
+          const chosenPath = (sel && sel.value) || window.activeQuizFile || "www/Module1/index.html";
+          const chosenLabel = chosenOpt ? chosenOpt.textContent : "Module 1";
+          window.activeQuizFile = chosenPath;
 
-        if (typeof window.openFullQuizEditor === "function") {
-          window.openFullQuizEditor(chosenLabel, chosenPath);
-        } else if (window.appController && typeof window.appController.openQuizEditor === "function") {
-          window.appController.openQuizEditor(chosenLabel, chosenPath);
-        } else {
-          alert("Modification du quiz : " + chosenLabel + " (" + chosenPath + ")");
-        }
-      }, true);
+          if (typeof window.openFullQuizEditor === "function") {
+            window.openFullQuizEditor(chosenLabel, chosenPath);
+          } else if (
+            window.appController &&
+            typeof window.appController.openQuizEditor === "function"
+          ) {
+            window.appController.openQuizEditor(chosenLabel, chosenPath);
+          } else {
+            alert("Modification du quiz : " + chosenLabel + " (" + chosenPath + ")");
+          }
+        },
+        true
+      );
     }
   }
 
-  function initAll() {
-    populateSelect();
-    bindSelectorEvents();
+  function startObserver() {
+    ensureBarInDOM();
+    if (document.body && !window.__quizBarObserverAttached) {
+      window.__quizBarObserverAttached = true;
+      const obs = new MutationObserver(() => ensureBarInDOM());
+      obs.observe(document.body, { childList: true, subtree: true });
+    }
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initAll);
+    document.addEventListener("DOMContentLoaded", startObserver);
   } else {
-    initAll();
+    startObserver();
   }
+  window.addEventListener("load", ensureBarInDOM);
 })();
 """
 
@@ -169,33 +213,30 @@ def patch_index_html(html_path: Path) -> None:
 
     backup_file(html_path)
     content = html_path.read_text(encoding="utf-8", errors="replace")
-    bloc = construire_html()
+    bloc = construire_html_barre()
 
     pat_existant = re.compile(
-        r'(?:<!--\s*Liste déroulante[^>]*-->\s*|<!--\s*Sélecteur de[^>]*-->\s*)?<div\s+id="quizModuleSelectorBar"[\s\S]*?</div>',
+        r'(?:<!--\s*Barre liste déroulante[^>]*-->\s*|<!--\s*Liste déroulante[^>]*-->\s*|<!--\s*Sélecteur de[^>]*-->\s*)?<div\s+id="quizModuleSelectorBar"[\s\S]*?</div>',
         re.IGNORECASE,
     )
     if pat_existant.search(content):
-        content = pat_existant.sub(bloc.strip(), content, count=1)
-        html_path.write_text(content, encoding="utf-8")
-        print(f"[OK] Liste des 4 quiz mise à jour dans {html_path}")
-        return
-
-    m = re.search(
-        r'(<(?:button|a)[^>]*>.*?(?:Accéder au Quiz|Module\s*1|module1|Quiz).*?</(?:button|a)>)',
-        content,
-        re.IGNORECASE | re.DOTALL,
-    )
-    if m:
-        idx = m.end()
-        content = content[:idx] + bloc + content[idx:]
-    elif "</body>" in content:
-        content = content.replace("</body>", bloc + "\n</body>", 1)
+        content = pat_existant.sub(lambda _: bloc.strip(), content, count=1)
     else:
-        content += "\n" + bloc
+        m = re.search(
+            r'(<(?:button|a)[^>]*>.*?(?:Accéder au Quiz|Module\s*1|module1|Quiz).*?</(?:button|a)>)',
+            content,
+            re.IGNORECASE | re.DOTALL,
+        )
+        if m:
+            idx = m.end()
+            content = content[:idx] + bloc + content[idx:]
+        elif "</body>" in content:
+            content = content.replace("</body>", bloc + "\n</body>", 1)
+        else:
+            content += "\n" + bloc
 
     html_path.write_text(content, encoding="utf-8")
-    print(f"[OK] Liste des 4 quiz insérée dans {html_path}")
+    print(f"[OK] index.html mis à jour : {html_path}")
 
 
 def patch_app_js(js_path: Path | None) -> None:
@@ -205,20 +246,19 @@ def patch_app_js(js_path: Path | None) -> None:
 
     backup_file(js_path)
     content = js_path.read_text(encoding="utf-8", errors="replace")
-    bloc_js = construire_js()
+    bloc_js = construire_js_injection()
 
     pat_js = re.compile(
         r'(?:// --- [^\n]*initQuizTargetSelector[^\n]*\n)?\(function\s+initQuizTargetSelector\s*\(\)\s*\{[\s\S]*?\}\)\(\);',
         re.MULTILINE,
     )
     if pat_js.search(content):
-        content = pat_js.sub(bloc_js.strip(), content, count=1)
-        js_path.write_text(content, encoding="utf-8")
-        print(f"[OK] initQuizTargetSelector remplacé dans {js_path}")
-        return
+        content = pat_js.sub(lambda _: bloc_js.strip(), content, count=1)
+    else:
+        content = content + "\n" + bloc_js
 
-    js_path.write_text(content + "\n" + bloc_js, encoding="utf-8")
-    print(f"[OK] initQuizTargetSelector ajouté dans {js_path}")
+    js_path.write_text(content, encoding="utf-8")
+    print(f"[OK] app.js mis à jour : {js_path}")
 
 
 if __name__ == "__main__":
