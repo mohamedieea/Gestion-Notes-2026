@@ -1,191 +1,103 @@
-import os
+from pathlib import Path
+import shutil
 
-PROJECT_DIR = r"C:\Users\mohamed\Documents\GitHub\Gestion-Notes-2026"
-TARGET_JS_FILES = [
-    os.path.join(PROJECT_DIR, "js", "app.js"),
-    os.path.join(PROJECT_DIR, "app.js"),
-]
+# Chemin vers ton fichier JS cible (adapte selon ton dossier)
+JS_FILE_PATH = Path("js/supabase_questions.js")
 
-STUDENT_SUPABASE_JS = """
-// --- Chargement des questions Élève depuis Supabase (quiz_questions) ---
-const STUDENT_SB_URL = "https://jvmvzmexysifivrlmqfm.supabase.co";
-const STUDENT_SB_KEY = "sb_publishable_dSf-6hXaFtJXB6eOC6EUsQ_uHxbYnB6";
-const studentSbClient =
-    window.sbClient ||
-    (window.supabase && window.supabase.createClient
-        ? window.supabase.createClient(STUDENT_SB_URL, STUDENT_SB_KEY)
-        : null);
+JS_CODE = """import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-const STUDENT_MODULE_MAP = {
-  "Module 1": "Module1",
-  "Module1": "Module1",
-  "Module 2 - Excel": "Module2/Excel",
-  "Module2/Excel": "Module2/Excel",
-  "Module 2 - Word": "Module2/Word",
-  "Module2/Word": "Module2/Word",
-  "Module 2 - Systeme Ex": "Module2/systeme_ex",
-  "Module2/systeme_ex": "Module2/systeme_ex"
-};
+// Remplace par tes propres identifiants Supabase
+const SUPABASE_URL = 'https://TON_PROJET.supabase.co';
+const SUPABASE_ANON_KEY = 'TA_CLE_ANON_PUBLIQUE';
 
-function resolveStudentModulePath(rawModule) {
-  const clean = (rawModule || "Module1").trim();
-  return STUDENT_MODULE_MAP[clean] || clean;
-}
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-async function fetchStudentQuizFromSupabase(rawModule) {
-  if (!studentSbClient) {
-    throw new Error("Client Supabase non initialisé sur la page.");
-  }
-  const modulePath = resolveStudentModulePath(rawModule);
-  const { data, error } = await studentSbClient
-    .from("quiz_questions")
-    .select(
-      "id, module_path, module_label, question_id, order_index, question_type, question_text, options_json, correct_answer_json"
-    )
-    .eq("module_path", modulePath)
-    .eq("is_active", true)
-    .order("order_index", { ascending: true });
+/**
+ * Récupère les questions d'un module et d'une page donnée
+ */
+async function fetchQuestions(moduleId, pageNumber) {
+  const { data, error } = await supabase
+    .from('questions')
+    .select('id, module, page, question_text, options_json, correct_answer_json')
+    .eq('module', moduleId)
+    .eq('page', pageNumber)
+    .order('id', { ascending: true });
 
   if (error) {
-    throw new Error(error.message);
+    console.error('Erreur Supabase :', error.message);
+    return [];
   }
-  return { modulePath, questions: data || [] };
+
+  return data ?? [];
 }
 
-function renderStudentQuestionsInContainer(questions, modulePath) {
-  const container =
-    document.getElementById("studentQuizContainer") ||
-    document.getElementById("aperçuEleveContainer") ||
-    document.getElementById("apercuEleveContainer") ||
-    document.getElementById("quizPreviewArea");
-
-  if (!container) return;
-  container.innerHTML = "";
-
-  if (!questions.length) {
-    container.innerHTML = `<p>Aucune question disponible dans Supabase pour <strong>${modulePath}</strong>.</p>`;
+/**
+ * Affiche les questions dans un conteneur HTML (#quiz-container)
+ */
+async function renderQuestions(moduleId, pageNumber, containerId = 'quiz-container') {
+  const container = document.getElementById(containerId);
+  if (!container) {
+    console.error(`Élément #${containerId} introuvable dans le DOM.`);
     return;
   }
 
-  questions.forEach((q, idx) => {
-    const card = document.createElement("div");
-    card.className = "student-question-card";
-    card.style.marginBottom = "14px";
-    card.style.padding = "12px";
-    card.style.border = "1px solid #cbd5e1";
-    card.style.borderRadius = "8px";
+  container.innerHTML = '<p>Chargement des questions...</p>';
 
-    const num = q.order_index || idx + 1;
-    const title = document.createElement("p");
-    title.innerHTML = `<strong>${num}. ${q.question_text}</strong>`;
+  const questions = await fetchQuestions(moduleId, pageNumber);
+
+  if (questions.length === 0) {
+    container.innerHTML = `<p>Aucune question trouvée pour le module ${moduleId}, page ${pageNumber}.</p>`;
+    return;
+  }
+
+  container.innerHTML = '';
+
+  questions.forEach((q, index) => {
+    const options =
+      typeof q.options_json === 'string' ? JSON.parse(q.options_json) : q.options_json;
+    const correctAnswer =
+      typeof q.correct_answer_json === 'string'
+        ? JSON.parse(q.correct_answer_json)
+        : q.correct_answer_json;
+
+    const card = document.createElement('div');
+    card.className = 'question-card';
+
+    const title = document.createElement('h3');
+    title.textContent = `${index + 1}. ${q.question_text}`;
     card.appendChild(title);
 
-    const options = Array.isArray(q.options_json) ? q.options_json : [];
-    const correctList =
-      q.correct_answer_json && Array.isArray(q.correct_answer_json.correct)
-        ? q.correct_answer_json.correct
-        : [];
+    const list = document.createElement('ul');
+    const optionItems = Array.isArray(options) ? options : Object.values(options || {});
 
-    if (options.length > 0) {
-      options.forEach((optText, optIdx) => {
-        const label = document.createElement("label");
-        label.style.display = "block";
-        label.style.margin = "4px 0";
+    optionItems.forEach((opt) => {
+      const li = document.createElement('li');
+      li.textContent = typeof opt === 'object' ? JSON.stringify(opt) : String(opt);
+      list.appendChild(li);
+    });
 
-        const input = document.createElement("input");
-        input.type = "radio";
-        input.name = `student_q_${q.id || num}`;
-        input.value = optText;
-        input.dataset.correct = correctList.includes(optText) ? "1" : "0";
-        input.id = `q_${num}_opt_${optIdx}`;
-
-        label.appendChild(input);
-        label.appendChild(document.createTextNode(" " + optText));
-        card.appendChild(label);
-      });
-    } else {
-      const input = document.createElement("input");
-      input.type = "text";
-      input.placeholder = "Votre réponse...";
-      input.dataset.expected = correctList[0] || "";
-      card.appendChild(input);
-    }
-
+    card.appendChild(list);
+    card.dataset.correctAnswer = JSON.stringify(correctAnswer);
     container.appendChild(card);
   });
 }
 
-async function openStudentPreviewFromSupabase() {
-  const linkInput = document.getElementById("quizLinkInput") || document.querySelector('input[value*="www/"]');
-  const quizSelect = document.getElementById("quizSelect") || document.getElementById("quizModuleSelect");
-
-  let rawModule = quizSelect ? quizSelect.value : "Module1";
-  if (linkInput && linkInput.value) {
-    const match = linkInput.value.match(/www\\/([^/]+(?:\\/[^/]+)?)/i);
-    if (match && match[1]) {
-      rawModule = match[1];
-    }
-  }
-
-  try {
-    const { modulePath, questions } = await fetchStudentQuizFromSupabase(rawModule);
-    window.currentStudentQuestions = questions;
-    renderStudentQuestionsInContainer(questions, modulePath);
-  } catch (err) {
-    alert(`Erreur chargement Élève Supabase : ${err.message}`);
-  }
-}
-
-document.addEventListener("DOMContentLoaded", () => {
-  const previewBtn =
-    document.getElementById("previewStudentBtn") ||
-    document.getElementById("btnApercuEleve") ||
-    Array.from(document.querySelectorAll("button")).find((b) =>
-      b.textContent.includes("Aperçu page Élève")
-    );
-
-  if (previewBtn) {
-    previewBtn.addEventListener("click", openStudentPreviewFromSupabase);
-  }
-});
+// Exemple d'appel : Module 1, Page 10
+renderQuestions(1, 10);
 """
 
 
-def find_existing_js_file() -> str | None:
-  for candidate in TARGET_JS_FILES:
-    if os.path.isfile(candidate):
-      return candidate
-  www_dir = os.path.join(PROJECT_DIR, "www")
-  if os.path.isdir(www_dir):
-    for root_dir, _, files in os.walk(www_dir):
-      for fname in sorted(files):
-        if fname.endswith(".js") and not fname.startswith("ludi"):
-          return os.path.join(root_dir, fname)
-  return None
+def apply_js_file(target_path: Path, content: str) -> None:
+    target_path.parent.mkdir(parents=True, exist_ok=True)
 
+    if target_path.exists():
+        backup_path = target_path.with_suffix(target_path.suffix + ".bak")
+        shutil.copy2(target_path, backup_path)
+        print(f"Sauvegarde créée : {backup_path}")
 
-def patch_student_js() -> None:
-  target_file = find_existing_js_file()
-  if not target_file:
-    fallback_dir = os.path.join(PROJECT_DIR, "js")
-    os.makedirs(fallback_dir, exist_ok=True)
-    target_file = os.path.join(fallback_dir, "student_supabase.js")
-
-  marker = "fetchStudentQuizFromSupabase"
-  existing_content = ""
-  if os.path.isfile(target_file):
-    with open(target_file, "r", encoding="utf-8", errors="replace") as f:
-      existing_content = f.read()
-
-  if marker in existing_content:
-    print(f"Déjà présent dans : {target_file}")
-    return
-
-  with open(target_file, "w", encoding="utf-8") as f:
-    f.write(existing_content + "\n" + STUDENT_SUPABASE_JS)
-
-  print(f"Mis à jour avec succès : {target_file}")
+    target_path.write_text(content.lstrip(), encoding="utf-8")
+    print(f"Fichier JS mis à jour avec succès : {target_path}")
 
 
 if __name__ == "__main__":
-  patch_student_js()
+    apply_js_file(JS_FILE_PATH, JS_CODE)
