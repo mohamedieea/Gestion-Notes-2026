@@ -41,7 +41,7 @@ def construire_html_barre() -> str:
         f'<option value="{t["path"]}">{t["label"]}</option>' for t in QUIZ_TARGETS
     )
     return f"""
-<!-- Sélecteur Quiz (4 modules index.html) + bouton Modifier dans l'espace admin -->
+<!-- Sélecteur Quiz (4 index.html) + bouton Modifier dans auto-évaluation -->
 <div id="quizModuleSelectorBar" class="quiz-module-bar" style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;padding:8px 12px;background:#f0f4f8;border:1px solid #cbd5e1;border-radius:6px;">
   <label for="quizTargetSelect" style="font-weight:bold;font-size:13px;color:#0f172a;">Quiz :</label>
   <select id="quizTargetSelect" style="padding:6px 10px;border-radius:4px;border:1px solid #94a3b8;background:#ffffff;color:#0f172a;font-weight:500;min-width:210px;">
@@ -54,9 +54,9 @@ def construire_html_barre() -> str:
 """
 
 
-def construire_js_admin() -> str:
+def construire_js_autoeval() -> str:
     return """
-// --- Gestionnaire sélecteur Quiz (4 index.html) dans l'espace prof/admin ---
+// --- Placement exclusif dans auto-évaluation / propriétés quiz (hors accueil et marges) ---
 (function initQuizTargetSelector() {
   const QUIZ_INDEX_TARGETS = [
     { label: "Module 1", path: "www/Module1/index.html" },
@@ -65,27 +65,37 @@ def construire_js_admin() -> str:
     { label: "Tableur", path: "www/Module2/Excel/index.html" }
   ];
 
-  function findAdminContainer() {
-    const candidates = Array.from(
-      document.querySelectorAll("section, div, form, fieldset, article")
+  function isVisible(el) {
+    if (!el) return false;
+    const st = getComputedStyle(el);
+    return el.offsetParent !== null && st.display !== "none" && st.visibility !== "hidden";
+  }
+
+  function findAutoEvalContainer() {
+    const nodes = Array.from(
+      document.querySelectorAll("section, div, form, fieldset, article, td, tr")
     );
-    for (const el of candidates) {
-      if (el.id === "quizModuleSelectorBar") continue;
+    let best = null;
+    let bestScore = 0;
+
+    for (const el of nodes) {
+      if (el.id === "quizModuleSelectorBar" || el.closest("#quizModuleSelectorBar")) continue;
+      if (!isVisible(el)) continue;
+
       const txt = (el.textContent || "");
-      const hasAdminSignals =
-        /liens?\\s+des?\\s+quiz/i.test(txt) ||
-        /activ[ée]/i.test(txt) ||
-        /d[ée]sactiv[ée]/i.test(txt) ||
-        /enregistrer/i.test(txt) ||
-        /modification/i.test(txt) ||
-        /admin/i.test(el.id || "") ||
-        /admin/i.test(el.className || "");
-      const isVisible = el.offsetParent !== null || getComputedStyle(el).display !== "none";
-      if (hasAdminSignals && isVisible && el.querySelector("input, select, button")) {
-        return el;
+      let score = 0;
+      if (/auto[\\s-]*[ée]valuation/i.test(txt)) score += 5;
+      if (/activ[ée]/i.test(txt) && /d[ée]sactiv[ée]/i.test(txt)) score += 3;
+      if (/enregistrer/i.test(txt)) score += 2;
+      if (/quiz\\s*[ée]dition|liens?\\s+des?\\s+quiz/i.test(txt)) score += 2;
+      if (el.querySelector('input[type="checkbox"], input[type="radio"], select')) score += 1;
+
+      if (score >= 4 && (!best || score >= bestScore)) {
+        best = el;
+        bestScore = score;
       }
     }
-    return null;
+    return best;
   }
 
   function syncQuizSelection(selectedPath, selectedLabel) {
@@ -172,8 +182,15 @@ def construire_js_admin() -> str:
     }
   }
 
-  function placeSelectorInsideAdmin() {
+  function removeDuplicates() {
+    const allBars = Array.from(document.querySelectorAll("#quizModuleSelectorBar"));
+    allBars.slice(1).forEach((dup) => dup.remove());
+  }
+
+  function placeSelectorInAutoEval() {
     if (!document.body) return;
+    removeDuplicates();
+
     let bar = document.getElementById("quizModuleSelectorBar");
     if (!bar) {
       bar = document.createElement("div");
@@ -205,9 +222,14 @@ def construire_js_admin() -> str:
       bar.appendChild(btn);
     }
 
-    const adminBox = findAdminContainer();
-    if (adminBox && bar.parentNode !== adminBox) {
-      adminBox.insertBefore(bar, adminBox.firstChild);
+    const targetBox = findAutoEvalContainer();
+    if (targetBox) {
+      bar.style.display = "inline-flex";
+      if (bar.parentNode !== targetBox) {
+        targetBox.appendChild(bar);
+      }
+    } else {
+      bar.style.display = "none";
     }
 
     const sel = document.getElementById("quizTargetSelect");
@@ -218,21 +240,21 @@ def construire_js_admin() -> str:
     attachEvents(sel, btnMod);
   }
 
-  function initAdminObserver() {
-    placeSelectorInsideAdmin();
-    if (document.body && !window.__quizAdminObserverAttached) {
-      window.__quizAdminObserverAttached = true;
-      const obs = new MutationObserver(() => placeSelectorInsideAdmin());
+  function startObserver() {
+    placeSelectorInAutoEval();
+    if (document.body && !window.__quizAutoEvalObserverAttached) {
+      window.__quizAutoEvalObserverAttached = true;
+      const obs = new MutationObserver(() => placeSelectorInAutoEval());
       obs.observe(document.body, { childList: true, subtree: true, attributes: true });
     }
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initAdminObserver);
+    document.addEventListener("DOMContentLoaded", startObserver);
   } else {
-    initAdminObserver();
+    startObserver();
   }
-  window.addEventListener("load", placeSelectorInsideAdmin);
+  window.addEventListener("load", placeSelectorInAutoEval);
 })();
 """
 
@@ -268,7 +290,7 @@ def patch_app_js(js_path: Path | None) -> None:
 
     backup_file(js_path)
     content = js_path.read_text(encoding="utf-8", errors="replace")
-    bloc_js = construire_js_admin()
+    bloc_js = construire_js_autoeval()
 
     pat_js = re.compile(
         r'(?:// --- [^\n]*initQuizTargetSelector[^\n]*\n)?\(function\s+initQuizTargetSelector\s*\(\)\s*\{[\s\S]*?\}\)\(\);',
