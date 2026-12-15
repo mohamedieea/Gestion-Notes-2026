@@ -2166,6 +2166,7 @@ document.addEventListener("DOMContentLoaded", () => {
 // --- Liste déroulante stricte des 4 quiz (index.html) + bouton Modifier ---
 // --- Injection garantie de la liste des 4 quiz + bouton Modifier ---
 // --- Gestionnaire sélecteur Quiz (4 index.html) dans l'espace prof/admin ---
+// --- Gestionnaire sélecteur Quiz (4 index.html) dans l'espace prof/admin ---
 (function initQuizTargetSelector() {
   const QUIZ_INDEX_TARGETS = [
     { label: "Module 1", path: "www/Module1/index.html" },
