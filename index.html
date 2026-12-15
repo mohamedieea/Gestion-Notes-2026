@@ -1082,5 +1082,53 @@
     })();
   </script>
   <script src="js/supabase-client.js"></script>
+
+<!-- Éditeur complet de questions quiz (QCM, Cliquer-Glisser, Tableau/Appariement) -->
+<div id="quizFullEditorModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:9999;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#fff;color:#111;max-width:760px;width:100%;max-height:90vh;overflow:auto;border-radius:8px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,0.3);font-family:sans-serif;">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ddd;padding-bottom:10px;margin-bottom:14px;">
+      <h3 style="margin:0;font-size:18px;">Éditeur Quiz — <span id="qfeActiveFileLabel"></span></h3>
+      <button type="button" id="qfeCloseBtn" style="padding:4px 10px;cursor:pointer;">Fermer</button>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+      <div>
+        <label style="display:block;font-weight:bold;margin-bottom:4px;">Question à modifier</label>
+        <select id="qfeQuestionSelect" style="width:100%;padding:6px;"></select>
+      </div>
+      <div>
+        <label style="display:block;font-weight:bold;margin-bottom:4px;">Style / Type de question</label>
+        <select id="qfeTypeSelect" style="width:100%;padding:6px;">
+          <option value="qcm">Choix multiples (QCM)</option>
+          <option value="dragdrop">Cliquer-Glisser (Drag &amp; Drop)</option>
+          <option value="matching">Tableau / Correspondance</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="margin-bottom:12px;">
+      <label style="display:block;font-weight:bold;margin-bottom:4px;">Énoncé de la question</label>
+      <textarea id="qfePromptInput" rows="2" style="width:100%;padding:6px;"></textarea>
+    </div>
+
+    <div id="qfeStyleOptionsBox" style="background:#f7f9fc;border:1px solid #d9e2ec;border-radius:6px;padding:12px;margin-bottom:12px;"></div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+      <div>
+        <label style="display:block;font-weight:bold;margin-bottom:4px;">Points (bonne réponse)</label>
+        <input type="number" id="qfePointsInput" step="0.5" value="1" style="width:100%;padding:6px;" />
+      </div>
+      <div>
+        <label style="display:block;font-weight:bold;margin-bottom:4px;">Pénalité / Note négative</label>
+        <input type="number" id="qfePenaltyInput" step="0.5" value="0" style="width:100%;padding:6px;" />
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;gap:10px;">
+      <button type="button" id="qfeApplyBtn" style="padding:8px 16px;background:#0489B1;color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:bold;">Appliquer et exporter JSON</button>
+    </div>
+  </div>
+</div>
+
 </body>
 </html>

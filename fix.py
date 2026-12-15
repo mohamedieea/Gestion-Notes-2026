@@ -3,305 +3,289 @@ import shutil
 from pathlib import Path
 
 # ==============================================================================
-# 1. مسار مجلد www داخل مشروعك
+# 1. Chemins du projet
 # ==============================================================================
-BASE_WWW = Path(r"C:\Users\mohamed\Documents\GitHub\Gestion-Notes-2026\www")
-
-TITRES_MODULES = {
-    "OS": "Auto-évaluation : Système d'exploitation (Windows)",
-    "WORD": "Auto-évaluation : Traitement de texte (Microsoft Word)",
-    "EXCEL": "Auto-évaluation : Tableur (Microsoft Excel)",
-}
+PROJECT_DIR = Path(r"C:\Users\mohamed\Documents\GitHub\Gestion-Notes-2026")
+INDEX_HTML = PROJECT_DIR / "index.html"
+APP_JS = PROJECT_DIR / "js" / "app.js"
+WWW_DIR = PROJECT_DIR / "www"
 
 # ==============================================================================
-# 2. بنك الأسئلة المستخرج من الدروس وملفات TP1..TP5 (25 سؤالاً لكل محور)
+# 2. Panneau d'édition complet (Type de question, Question, Réponses, Note)
 # ==============================================================================
-BANQUE_QUESTIONS = {
-    "OS": [
-        ("Quel est le rôle principal d'un système d'exploitation ?",
-         ["*Gérer les ressources matérielles et logicielles de l'ordinateur", "Créer des tableaux de calcul", "Saisir et mettre en forme des lettres"]),
-        ("Un ordinateur peut-il fonctionner sans système d'exploitation ?",
-         ["*Non, il ne peut pas fonctionner sans système d'exploitation", "Oui, s'il possède une imprimante", "Oui, uniquement avec Microsoft Word"]),
-        ("Que signifie la caractéristique « Multitâche » d'un système d'exploitation ?",
-         ["*Exécuter plusieurs programmes en même temps", "Gérer un seul programme à la fois", "Permettre un seul utilisateur sur le PC"]),
-        ("Que signifie un système « Multiutilisateurs » ?",
-         ["*Capable de gérer simultanément les travaux de plusieurs utilisateurs", "Fonctionne sans écran ni clavier", "Ne supporte qu'un seul dossier"]),
-        ("Lequel de ces systèmes d'exploitation est monotâche et mono-utilisateur (16 bits) ?",
-         ["*MS-DOS", "Windows 10", "Linux"]),
-        ("Comment appelle-t-on l'écran principal qui s'affiche une fois Windows démarré ?",
-         ["*Le bureau", "La corbeille", "Le volet de navigation"]),
-        ("Où se situe généralement la barre des tâches sous Windows ?",
-         ["*Au bas de l'écran", "Au centre de la fenêtre", "Dans le menu contextuel"]),
-        ("Que contient la barre des tâches à son extrémité gauche ?",
-         ["*Le bouton Démarrer", "L'horloge système", "La corbeille"]),
-        ("Qu'est-ce qu'une icône sous Windows ?",
-         ["*Un symbole graphique représentant une application, un dossier ou un fichier", "Une touche du clavier", "Un câble réseau"]),
-        ("Quel outil permet de naviguer et gérer les dossiers et fichiers sous Windows ?",
-         ["*L'Explorateur Windows", "Le Bloc-notes", "Paint"]),
-        ("Quel raccourci clavier permet d'ouvrir rapidement l'Explorateur Windows ?",
-         ["*Touche Windows + E", "Ctrl + Z", "Alt + F4"]),
-        ("Dans l'Explorateur Windows, que représente le volet de gauche ?",
-         ["*L'arborescence des dossiers et lecteurs", "Le contenu détaillé du fichier texte", "La corbeille uniquement"]),
-        ("Qu'est-ce qu'un fichier informatique ?",
-         ["*Un ensemble complet d'informations nommé et enregistré par l'utilisateur", "Un espace vide sur le disque dur", "Un périphérique de sortie"]),
-        ("Qu'est-ce qu'un dossier (répertoire) ?",
-         ["*Un espace permettant de regrouper des fichiers et d'autres dossiers", "Une extension de fichier image", "Un programme de démarrage"]),
-        ("Quelle extension correspond à un fichier programme exécutable (application) ?",
-         ["*.exe", "*.jpg", "*.docx"]),
-        ("Dans le chemin « C:\\Doc_Info\\MesPhotos\\dessin1.jpg », que représente « C: » ?",
-         ["*La racine (le disque local)", "Le nom du fichier", "L'extension"]),
-        ("Dans le chemin « C:\\Doc_Info\\MesPhotos\\dessin1.jpg », quel est le nom du fichier ?",
-         ["*dessin1.jpg", "MesPhotos", "Doc_Info"]),
-        ("Comment ouvre-t-on le menu contextuel sur un espace vide pour créer un dossier ?",
-         ["*Avec un clic droit de la souris", "Avec un double-clic gauche", "En appuyant sur Échap"]),
-        ("Quelle touche maintient-on pour sélectionner plusieurs éléments consécutifs ?",
-         ["*Maj (Shift)", "Ctrl", "Espace"]),
-        ("Quelle touche maintient-on pour sélectionner plusieurs éléments non consécutifs ?",
-         ["*Ctrl", "Maj (Shift)", "Entrée"]),
-        ("Que permet la commande « Restaurer » dans la Corbeille ?",
-         ["*Récupérer un élément supprimé vers son emplacement d'origine", "Supprimer définitivement tous les fichiers", "Renommer le disque dur"]),
-        ("Que fait la commande « Vider la corbeille » ?",
-         ["*Supprime définitivement les éléments et libère de l'espace disque", "Restaure tous les dossiers", "Copie les fichiers sur le bureau"]),
-        ("Quel raccourci clavier permet de copier un fichier ou dossier sélectionné ?",
-         ["*Ctrl + C", "Ctrl + X", "Ctrl + V"]),
-        ("Quel raccourci clavier permet de déplacer (couper) un élément sélectionné ?",
-         ["*Ctrl + X", "Ctrl + C", "Ctrl + Z"]),
-        ("Quel raccourci clavier permet d'annuler la dernière opération effectuée ?",
-         ["*Ctrl + Z", "Ctrl + V", "Ctrl + A"]),
-    ],
-    "WORD": [
-        ("Qu'est-ce qu'un logiciel de traitement de texte (texteur) ?",
-         ["*Un logiciel d'application permettant d'élaborer et mettre en forme un document texte", "Un système d'exploitation réseau", "Un logiciel de calcul matriciel"]),
-        ("Lequel de ces logiciels est un texteur ?",
-         ["*Microsoft Office Word", "Microsoft Excel", "WinRAR"]),
-        ("Sous Word, comment appelle-t-on le grand espace blanc où l'on saisit le texte ?",
-         ["*La zone de rédaction", "La barre d'état", "La barre de formules"]),
-        ("Quelles informations affiche la barre d'état en bas de la fenêtre Word ?",
-         ["*Le numéro de page, le nombre de mots et le zoom", "Les formules mathématiques", "L'arborescence des disques"]),
-        ("Par défaut, quels boutons contient la barre d'outils Accès rapide ?",
-         ["*Enregistrer, Annuler et Répéter", "Couper, Copier et Coller", "Gras, Italique et Souligné"]),
-        ("Quelle touche du clavier permet de créer un nouveau paragraphe sous Word ?",
-         ["*Entrée", "Espace", "Tabulation"]),
-        ("Comment sélectionner rapidement un seul mot dans un document Word ?",
-         ["*Faire un double-clic sur le mot", "Cliquer trois fois dans la marge", "Appuyer sur Suppr"]),
-        ("Comment sélectionner tout le contenu d'un document Word avec le clavier ?",
-         ["*Ctrl + A", "Ctrl + C", "Ctrl + F"]),
-        ("Quelle combinaison de touches permet de déplacer (couper puis coller) un bloc de texte ?",
-         ["*Ctrl + X puis Ctrl + V", "Ctrl + C puis Ctrl + V", "Ctrl + Z puis Ctrl + Y"]),
-        ("Sous Word, comment sont signalées les fautes d'orthographe ?",
-         ["*Par un soulignement ondulé rouge", "Par un soulignement ondulé vert", "Par un surlignage jaune"]),
-        ("Sous Word, comment sont signalées les erreurs de grammaire ?",
-         ["*Par un soulignement ondulé vert (ou bleu)", "Par un soulignement rouge", "Par une bordure double"]),
-        ("Dans quel groupe de l'onglet Accueil trouve-t-on la police, la taille, Gras et Couleur ?",
-         ["*Groupe Police", "Groupe Paragraphe", "Groupe Illustrations"]),
-        ("Dans TP1, quelle option permet de décaler uniquement la première ligne d'un paragraphe (ex: 5 cm) ?",
-         ["*Retrait de 1ère ligne", "Retrait suspendu", "Interligne double"]),
-        ("Dans TP1, quel retrait décale toutes les lignes d'un paragraphe sauf la première ?",
-         ["*Retrait suspendu", "Retrait de 1ère ligne", "Espacement avant"]),
-        ("À quoi sert le bouton « Reproduire la mise en forme » (Pinceau) dans le groupe Presse-papiers ?",
-         ["*Copier la mise en forme d'un texte vers un autre texte", "Supprimer toutes les bordures", "Insérer une image clipart"]),
-        ("Qu'est-ce qu'une cellule dans un tableau Word (TP2) ?",
-         ["*L'intersection d'une ligne et d'une colonne", "Une page entière", "Un saut de section"]),
-        ("Dans TP2 et TP3, quelle opération permet de regrouper plusieurs cellules en une seule ?",
-         ["*Fusionner les cellules", "Fractionner le tableau", "Appliquer une lettrine"]),
-        ("Dans TP2, quels onglets apparaissent pour mettre en forme un tableau sélectionné ?",
-         ["*Création et Disposition", "Publipostage et Révision", "Affichage et Développeur"]),
-        ("Dans TP3 et TP4, dans quel onglet insère-t-on un tableau, une image, une forme ou un SmartArt ?",
-         ["*Insertion", "Mise en page", "Accueil"]),
-        ("À quoi sert un graphique SmartArt dans Word (TP4) ?",
-         ["*Représenter visuellement des informations sous forme de diagramme ou hiérarchie", "Corriger l'orthographe", "Compresser le document"]),
-        ("Dans TP5, quelle fonctionnalité permet d'afficher une grande lettre majuscule au début d'un paragraphe ?",
-         ["*La lettrine", "Le filigrane", "L'en-tête"]),
-        ("Dans TP5, dans quel onglet peut-on disposer un paragraphe sur trois colonnes ?",
-         ["*Mise en page", "Révision", "Insertion"]),
-        ("Dans TP5, quel outil permet d'insérer une formule mathématique complexe dans Word ?",
-         ["*Équation (onglet Insertion)", "WordArt", "Puces et numéros"]),
-        ("Qu'est-ce qu'un filigrane dans un document Word (TP5) ?",
-         ["*Un texte ou une image en arrière-plan pâle sur les pages", "Le titre principal en gras", "La bordure inférieure d'un tableau"]),
-        ("Dans TP5, que faut-il appliquer aux titres (Titre 1, Titre 2...) pour générer automatiquement une Table des matières ?",
-         ["*Les styles de titres hiérarchiques", "Une trame de fond jaune", "Un alignement à droite"]),
-    ],
-    "EXCEL": [
-        ("Qu'est-ce qu'un tableur (chiffrier) comme Microsoft Excel ?",
-         ["*Un logiciel d'application destiné à créer et utiliser des tableaux de calcul", "Un logiciel de traitement de texte", "Un utilitaire de compression de fichiers"]),
-        ("Comment appelle-t-on un fichier créé avec Microsoft Excel ?",
-         ["*Un classeur", "Un document texte", "Une diapositive"]),
-        ("De quoi est composé un classeur Excel ?",
-         ["*De plusieurs feuilles de calcul", "D'un seul paragraphe", "De dossiers système"]),
-        ("Qu'est-ce qu'une cellule dans une feuille de calcul Excel ?",
-         ["*L'intersection d'une ligne et d'une colonne", "La barre de titre du classeur", "L'onglet Insertion"]),
-        ("Quelle est la référence correcte d'une cellule située à la colonne B et la ligne 4 ?",
-         ["*B4", "4B", "B:4"]),
-        ("Où s'affiche la référence de la cellule active (ex: A2) dans l'interface d'Excel ?",
-         ["*Dans la zone de référence (Zone Nom)", "Dans la barre d'état", "Dans l'onglet Affichage"]),
-        ("À quoi sert le petit carré noir situé au coin inférieur droit d'une cellule sélectionnée ?",
-         ["*La recopie incrémentée (poignée de recopie)", "La suppression de la feuille", "L'impression du classeur"]),
-        ("Comment sélectionner deux plages de cellules non adjacentes dans Excel ?",
-         ["*Sélectionner la 1ère plage, maintenir Ctrl et sélectionner la 2ème", "Maintenir la touche Échap", "Double-cliquer sur la barre de formules"]),
-        ("Dans l'onglet Accueil, à quoi sert le bouton « Fusionner et centrer » ?",
-         ["*Regrouper plusieurs cellules en une seule et centrer son contenu", "Calculer la somme automatique", "Ajouter des décimales"]),
-        ("Par quel caractère commence obligatoirement toute formule ou fonction dans Excel ?",
-         ["*Le signe égal (=)", "Le signe plus (+)", "Le symbole dollar ($)"]),
-        ("Quelle formule permet de calculer le produit des cellules B4 et C4 (Atelier 3) ?",
-         ["*=B4*C4", "=B4xC4", "B4*C4"]),
-        ("Quelle est la syntaxe générale d'une fonction prédéfinie dans Excel ?",
-         ["*=Nom_Fonction(argument1 ; argument2 ; ...)", "Nom_Fonction[argument1, argument2]", "=Fonction = argument1"]),
-        ("Que signifie l'écriture « B2:B5 » dans la fonction =SOMME(B2:B5) ?",
-         ["*La plage de cellules allant de B2 jusqu'à B5", "Uniquement les cellules B2 et B5", "La division de B2 par B5"]),
-        ("Quelle fonction permet de calculer la moyenne des notes de la plage B4:B8 (Atelier 6) ?",
-         ["*=MOYENNE(B4:B8)", "=SOMME(B4:B8)", "=MAX(B4:B8)"]),
-        ("Quel résultat renvoie la fonction =MAX(17 ; 25 ; 900 ; 4) ?",
-         ["*900", "4", "17"]),
-        ("Quel résultat renvoie la fonction =MIN(56 ; 2000 ; 3 ; 320) ?",
-         ["*3", "56", "2000"]),
-        ("Quel résultat renvoie la fonction =PUISSANCE(9 ; 2) ?",
-         ["*81", "18", "11"]),
-        ("Quelle fonction permet d'afficher la date du jour automatiquement ?",
-         ["*=AUJOURDHUI()", "=MAJUSCULE()", "=PI()"]),
-        ("Dans l'Atelier 6, quelle fonction utilise-t-on pour afficher une mention selon la note de l'élève ?",
-         ["*=SI(condition ; valeur_si_vrai ; valeur_si_faux)", "=PRODUIT(...)", "=RACINE(...)"]),
-        ("Si on recopie la formule relative « =A1+A2 » de A3 vers C3, que devient-elle ?",
-         ["*=C1+C2", "=A1+A2", "=B1+B2"]),
-        ("Qu'est-ce qu'une référence absolue dans Excel (Atelier 7) ?",
-         ["*Une adresse fixe précédée du symbole $ (ex: $C$3) qui ne change pas lors de la recopie", "Une cellule contenant du texte", "Une formule sans signe égal"]),
-        ("Dans l'Atelier 7, si on recopie « =D2*$C$3 » de D4 vers E4, quelle formule obtient-on ?",
-         ["*=E2*$C$3", "=E2*$D$3", "=D2*$C$4"]),
-        ("Dans l'exercice 2 du cours, que renvoie la formule =SI(A1=5 ; 1 ; 2) si A1 vaut 10 ?",
-         ["*2", "1", "5"]),
-        ("Dans quel onglet insère-t-on un graphique (Histogramme, Secteurs, Courbe) dans Excel (Atelier 8) ?",
-         ["*Insertion", "Formules", "Données"]),
-        ("Que se passe-t-il sur un graphique Excel lorsque l'on modifie les valeurs du tableau source ?",
-         ["*Le graphique se met à jour automatiquement", "Le graphique est supprimé", "Il faut recréer tout le classeur"]),
-    ],
-}
+EDITOR_MODAL_HTML = """
+<!-- Éditeur complet de questions quiz (QCM, Cliquer-Glisser, Tableau/Appariement) -->
+<div id="quizFullEditorModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:9999;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#fff;color:#111;max-width:760px;width:100%;max-height:90vh;overflow:auto;border-radius:8px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,0.3);font-family:sans-serif;">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ddd;padding-bottom:10px;margin-bottom:14px;">
+      <h3 style="margin:0;font-size:18px;">Éditeur Quiz — <span id="qfeActiveFileLabel"></span></h3>
+      <button type="button" id="qfeCloseBtn" style="padding:4px 10px;cursor:pointer;">Fermer</button>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
+      <div>
+        <label style="display:block;font-weight:bold;margin-bottom:4px;">Question à modifier</label>
+        <select id="qfeQuestionSelect" style="width:100%;padding:6px;"></select>
+      </div>
+      <div>
+        <label style="display:block;font-weight:bold;margin-bottom:4px;">Style / Type de question</label>
+        <select id="qfeTypeSelect" style="width:100%;padding:6px;">
+          <option value="qcm">Choix multiples (QCM)</option>
+          <option value="dragdrop">Cliquer-Glisser (Drag &amp; Drop)</option>
+          <option value="matching">Tableau / Correspondance</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="margin-bottom:12px;">
+      <label style="display:block;font-weight:bold;margin-bottom:4px;">Énoncé de la question</label>
+      <textarea id="qfePromptInput" rows="2" style="width:100%;padding:6px;"></textarea>
+    </div>
+
+    <div id="qfeStyleOptionsBox" style="background:#f7f9fc;border:1px solid #d9e2ec;border-radius:6px;padding:12px;margin-bottom:12px;"></div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+      <div>
+        <label style="display:block;font-weight:bold;margin-bottom:4px;">Points (bonne réponse)</label>
+        <input type="number" id="qfePointsInput" step="0.5" value="1" style="width:100%;padding:6px;" />
+      </div>
+      <div>
+        <label style="display:block;font-weight:bold;margin-bottom:4px;">Pénalité / Note négative</label>
+        <input type="number" id="qfePenaltyInput" step="0.5" value="0" style="width:100%;padding:6px;" />
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:flex-end;gap:10px;">
+      <button type="button" id="qfeApplyBtn" style="padding:8px 16px;background:#0489B1;color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:bold;">Appliquer et exporter JSON</button>
+    </div>
+  </div>
+</div>
+"""
+
+FULL_EDITOR_JS = """
+// --- Éditeur modulaire QCM / Cliquer-Glisser / Tableau + garde renderQuizAdminForm ---
+(function initFullQuizEditor() {
+  const DEFAULT_QUESTIONS = [
+    {
+      id: 1,
+      type: "qcm",
+      question: "Quel est le rôle principal d'un système d'exploitation ?",
+      points: 1,
+      penalty: 0,
+      choices: ["Gérer les ressources matérielles et logicielles", "Créer des tableaux", "Saisir du texte"],
+      correctIndex: 0,
+      dragItems: ["Mémoire RAM", "Disque dur", "Processeur"],
+      dragTargets: ["Stockage volatil", "Stockage permanent", "Calcul"],
+      tableRows: ["Ligne 1", "Ligne 2"],
+      tableCols: ["Critère A", "Critère B"]
+    }
+  ];
+
+  let currentQuestions = DEFAULT_QUESTIONS.map((q) => ({ ...q }));
+
+  function renderStyleFields(type, q) {
+    const box = document.getElementById("qfeStyleOptionsBox");
+    if (!box) return;
+
+    if (type === "qcm") {
+      const choicesText = (q.choices || ["Choix 1", "Choix 2", "Choix 3"]).join("\\n");
+      const corrIdx = Number.isInteger(q.correctIndex) ? q.correctIndex : 0;
+      box.innerHTML = `
+        <div style="font-weight:bold;margin-bottom:6px;">Paramètres QCM (une réponse par ligne)</div>
+        <textarea id="qfeChoicesInput" rows="4" style="width:100%;padding:6px;margin-bottom:8px;">${choicesText}</textarea>
+        <label style="display:block;font-weight:bold;margin-bottom:4px;">Index de la bonne réponse (0 = 1ère ligne)</label>
+        <input type="number" id="qfeCorrectIndexInput" min="0" value="${corrIdx}" style="width:120px;padding:6px;" />
+      `;
+    } else if (type === "dragdrop") {
+      const itemsText = (q.dragItems || ["Élément A", "Élément B"]).join("\\n");
+      const targetsText = (q.dragTargets || ["Zone Cible A", "Zone Cible B"]).join("\\n");
+      box.innerHTML = `
+        <div style="font-weight:bold;margin-bottom:6px;">Paramètres Cliquer-Glisser (style Module 1)</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div>
+            <label style="display:block;font-size:13px;margin-bottom:4px;">Étiquettes à glisser (1 par ligne)</label>
+            <textarea id="qfeDragItemsInput" rows="4" style="width:100%;padding:6px;">${itemsText}</textarea>
+          </div>
+          <div>
+            <label style="display:block;font-size:13px;margin-bottom:4px;">Zones cibles (1 par ligne)</label>
+            <textarea id="qfeDragTargetsInput" rows="4" style="width:100%;padding:6px;">${targetsText}</textarea>
+          </div>
+        </div>
+      `;
+    } else {
+      const rowsText = (q.tableRows || ["Élément 1", "Élément 2"]).join("\\n");
+      const colsText = (q.tableCols || ["Colonne 1", "Colonne 2"]).join("\\n");
+      box.innerHTML = `
+        <div style="font-weight:bold;margin-bottom:6px;">Paramètres Tableau / Correspondance</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div>
+            <label style="display:block;font-size:13px;margin-bottom:4px;">Lignes / éléments (1 par ligne)</label>
+            <textarea id="qfeTableRowsInput" rows="4" style="width:100%;padding:6px;">${rowsText}</textarea>
+          </div>
+          <div>
+            <label style="display:block;font-size:13px;margin-bottom:4px;">Colonnes / catégories (1 par ligne)</label>
+            <textarea id="qfeTableColsInput" rows="4" style="width:100%;padding:6px;">${colsText}</textarea>
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  function loadQuestionIntoForm(index) {
+    const q = currentQuestions[index] || currentQuestions[0];
+    if (!q) return;
+    document.getElementById("qfeTypeSelect").value = q.type || "qcm";
+    document.getElementById("qfePromptInput").value = q.question || "";
+    document.getElementById("qfePointsInput").value = q.points ?? 1;
+    document.getElementById("qfePenaltyInput").value = q.penalty ?? 0;
+    renderStyleFields(q.type || "qcm", q);
+  }
+
+  function populateQuestionList() {
+    const sel = document.getElementById("qfeQuestionSelect");
+    if (!sel) return;
+    sel.innerHTML = "";
+    currentQuestions.forEach((q, idx) => {
+      const opt = document.createElement("option");
+      opt.value = String(idx);
+      opt.textContent = `Q${idx + 1} [${(q.type || "qcm").toUpperCase()}] : ${(q.question || "").slice(0, 45)}`;
+      sel.appendChild(opt);
+    });
+    sel.value = "0";
+    loadQuestionIntoForm(0);
+  }
+
+  function openFullQuizEditor(moduleName, filePath) {
+    const modal = document.getElementById("quizFullEditorModal");
+    if (!modal) {
+      alert("Éditeur (" + moduleName + ") : " + filePath);
+      return;
+    }
+    const label = document.getElementById("qfeActiveFileLabel");
+    if (label) label.textContent = `${moduleName} — ${filePath}`;
+    populateQuestionList();
+    modal.style.display = "flex";
+  }
+
+  window.openFullQuizEditor = openFullQuizEditor;
+
+  function patchControllerPrototype() {
+    if (typeof AppController !== "undefined" && AppController.prototype) {
+      if (typeof AppController.prototype.renderQuizAdminForm !== "function") {
+        AppController.prototype.renderQuizAdminForm = function () {
+          const el = document.getElementById("quizAdminFormContainer");
+          if (el && !el.dataset.ready) {
+            el.dataset.ready = "1";
+          }
+        };
+      }
+      AppController.prototype.openQuizEditor = function (moduleName, filePath) {
+        openFullQuizEditor(moduleName, filePath);
+      };
+    }
+    if (window.appController && typeof window.appController.renderQuizAdminForm !== "function") {
+      window.appController.renderQuizAdminForm = function () {};
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    patchControllerPrototype();
+
+    const selQ = document.getElementById("qfeQuestionSelect");
+    const selType = document.getElementById("qfeTypeSelect");
+    const btnClose = document.getElementById("qfeCloseBtn");
+    const btnApply = document.getElementById("qfeApplyBtn");
+    const btnMod1 = document.getElementById("btnModifierModule1");
+
+    if (selQ) {
+      selQ.addEventListener("change", () => loadQuestionIntoForm(Number(selQ.value) || 0));
+    }
+    if (selType) {
+      selType.addEventListener("change", () => {
+        const idx = Number(selQ ? selQ.value : 0) || 0;
+        const q = currentQuestions[idx] || currentQuestions[0];
+        q.type = selType.value;
+        renderStyleFields(q.type, q);
+      });
+    }
+    if (btnClose) {
+      btnClose.addEventListener("click", () => {
+        document.getElementById("quizFullEditorModal").style.display = "none";
+      });
+    }
+    if (btnApply) {
+      btnApply.addEventListener("click", () => {
+        const idx = Number(selQ ? selQ.value : 0) || 0;
+        const q = currentQuestions[idx] || currentQuestions[0];
+        q.type = document.getElementById("qfeTypeSelect").value;
+        q.question = document.getElementById("qfePromptInput").value;
+        q.points = Number(document.getElementById("qfePointsInput").value) || 0;
+        q.penalty = Number(document.getElementById("qfePenaltyInput").value) || 0;
+
+        if (q.type === "qcm") {
+          const lines = (document.getElementById("qfeChoicesInput")?.value || "").split("\\n").map((s) => s.trim()).filter(Boolean);
+          q.choices = lines.length ? lines : ["Choix 1", "Choix 2"];
+          q.correctIndex = Number(document.getElementById("qfeCorrectIndexInput")?.value) || 0;
+        } else if (q.type === "dragdrop") {
+          q.dragItems = (document.getElementById("qfeDragItemsInput")?.value || "").split("\\n").map((s) => s.trim()).filter(Boolean);
+          q.dragTargets = (document.getElementById("qfeDragTargetsInput")?.value || "").split("\\n").map((s) => s.trim()).filter(Boolean);
+        } else {
+          q.tableRows = (document.getElementById("qfeTableRowsInput")?.value || "").split("\\n").map((s) => s.trim()).filter(Boolean);
+          q.tableCols = (document.getElementById("qfeTableColsInput")?.value || "").split("\\n").map((s) => s.trim()).filter(Boolean);
+        }
+
+        window.exportedQuizPatch = JSON.parse(JSON.stringify(currentQuestions));
+        populateQuestionList();
+        alert("Question mise à jour en mémoire (window.exportedQuizPatch prêt pour export/injection).");
+      });
+    }
+    if (btnMod1) {
+      btnMod1.addEventListener("click", (e) => {
+        e.stopImmediatePropagation();
+        const select = document.getElementById("m1QuizFileSelect");
+        const chosen = (select && select.value) || window.activeQuizFile || "www/Module1/page.js";
+        openFullQuizEditor("Module 1", chosen);
+      }, true);
+    }
+  });
+})();
+"""
 
 
-def construire_xml_page(idx: int, total_q: int, question: str, choices: list[str]) -> str:
-    choices_str = ";".join(choices)
-    next_page = idx + 1
-    return (
-        f'<?xml version="1.0" encoding="UTF-8"?><d>'
-        f'<fond><data><![CDATA[images/backbase-v2.png]]></data></fond>'
-        f'<fond2><data><![CDATA[images/secondbackbase-v2.png]]></data></fond2>'
-        f'<prefond><data><![CDATA[images/backbase-v2.png]]></data></prefond>'
-        f'<title><n>{idx}</n><data><![CDATA[]]></data></title>'
-        f'<transition><data><![CDATA[Direct]]></data></transition>'
-        f'<messagefalse><data><![CDATA[Réponse incorrecte !]]></data></messagefalse>'
-        f'<scriptdiapo><data><![CDATA[]]></data></scriptdiapo>'
-        f'<scriptloop><data><![CDATA[]]></data></scriptloop>'
-        f'<nbpages><data>28</data></nbpages>'
-        f'<domainesliste><data><![CDATA[G&eacute;n&eacute;ral||||||||||||||||||||]]></data></domainesliste>'
-        f'<bq><d></d></bq><param><d><![CDATA[central ]]></d></param>'
-        f'<pq><d>0</d></pq><pddf><ddf>0</ddf></pddf><swt><d>0</d></swt>'
-        f'<progsave><d></d><cp></cp></progsave><cadre><data>0</data></cadre>'
-        f'<header><data>0</data></header><footer><data>0</data></footer><tunik><d>0</d></tunik>'
-        f'<bloc><type>material-top-bar</type><ids></ids><st></st><x>-1</x><y>-1</y><w>964</w><h>30</h>'
-        f'<x2>-1</x2><y2>-1</y2><w2>484</w2><h2>70</h2><o>0</o><o2>0</o2><acl>0</acl><pp>0</pp>'
-        f'<an>1</an><de>0</de><di>0</di><dedi>0</dedi><domaine>0</domaine><text><![CDATA[]]></text>'
-        f'<data><![CDATA[]]></data><color>#000000</color><selectcolor>#007CB9</selectcolor><ind>2</ind></bloc>'
-        f'<bloc><type>img</type><src>images/2015x2014x7x1x15x8x28xpicto_instructions.png</src>'
-        f'<ids></ids><st></st><x>14</x><y>72</y><w>40</w><h>40</h><x2>3</x2><y2>256</y2><w2>40</w2><h2>40</h2>'
-        f'<o>0</o><o2>0</o2><acl>0</acl><pp>0</pp><an>1</an><de>0</de><di>0</di><dedi>0</dedi>'
-        f'<cssadd></cssadd><ind>1</ind><field1></field1><field2>Turquoise</field2><contenu7></contenu7></bloc>'
-        f'<bloc><type>text</type><fts>24</fts><fts2>18</fts2><ids></ids><st></st>'
-        f'<x>14</x><y>112</y><w>923</w><h>52</h><x2>46</x2><y2>254</y2><w2>402</w2><h2>42</h2>'
-        f'<o>0</o><o2>0</o2><acl>0</acl><pp>0</pp><an>1</an><de>0</de><di>0</di><dedi>0</dedi>'
-        f'<text><![CDATA[<p><font color=blue><b>{question}</b></font></p>]]></text>'
-        f'<contentpath></contentpath><contentpathsecond></contentpathsecond>'
-        f'<color>#000000</color><align>LeftCenter</align><css>border: solid 0px #7B7B7B;</css><ind>1</ind></bloc>'
-        f'<bloc><type>text</type><fts>36</fts><fts2>18</fts2><ids></ids><st></st>'
-        f'<x>52</x><y>62</y><w>140</w><h>42</h><x2>46</x2><y2>254</y2><w2>402</w2><h2>42</h2>'
-        f'<o>0</o><o2>0</o2><acl>0</acl><pp>0</pp><an>1</an><de>0</de><di>0</di><dedi>0</dedi>'
-        f'<text><![CDATA[<B><font color=#ff0080 size=3 face=Calibri>[ {idx}/{total_q} ]</font></B>]]></text>'
-        f'<contentpath></contentpath><contentpathsecond></contentpathsecond>'
-        f'<color>#000000</color><align>LeftCenter</align><css>border: solid 0px #7B7B7B;</css><ind>1</ind></bloc>'
-        f'<bloc><type>qcm</type><theme>barre</theme><fts>20</fts><fts2>18</fts2>'
-        f'<note>1</note><negnote>0</negnote><remarque><![CDATA[]]></remarque>'
-        f'<ids>QCM_Q{idx}</ids><st></st><x>40</x><y>190</y><w>820</w><h>210</h>'
-        f'<x2>15</x2><y2>240</y2><w2>450</w2><h2>210</h2><o>0</o><o2>0</o2><acl>0</acl>'
-        f'<pp>0</pp><boite>matgreen</boite><an>1</an><de>0</de><di>0</di><dedi>0</dedi>'
-        f'<domaine>0</domaine><contenu2>51</contenu2><contenu3><![CDATA[{question}]]></contenu3>'
-        f'<contenu4><![CDATA[29]]></contenu4><contenu8>0</contenu8><o4>0</o4>'
-        f'<text><![CDATA[{choices_str}]]></text><color>#000000</color>'
-        f'<border><![CDATA[#D8D8D8|White]]></border><selectcolor>#BCF5A9</selectcolor><ind>1</ind></bloc>'
-        f'<bloc><type>timer</type><fts>40</fts><fts2>40</fts2><color>#000000</color>'
-        f'<ids></ids><st></st><x>888</x><y>30</y><w>46</w><h>46</h><x2>217</x2><y2>30</y2><w2>46</w2><h2>46</h2>'
-        f'<o>0</o><o2>0</o2><acl>0</acl><pp>0</pp><boite>b</boite><an>1</an><de>0</de><di>0</di><dedi>0</dedi>'
-        f'<domaine>0</domaine><url>data/page{next_page}.xml</url><text><![CDATA[60000]]></text>'
-        f'<contenu4><![CDATA[]]></contenu4><ind>1</ind><align>LeftTop</align><css>border: solid 0px #808080;</css></bloc>'
-        f'<bloc><type>material-button</type><ids></ids>'
-        f'<st><![CDATA[ onMouseDown="LaScr=true;if(LaScr&&LUDI.pageIsOk()){{alertm(\'correcte\');LUDI.timeNextPage(1);}}if(LaScr&&!LUDI.pageIsOk()){{alertm(\'incorrecte\');LUDI.timeNextPage(1);}}LUDI.waitReset();" ]]></st>'
-        f'<x>888</x><y>646</y><w>56</w><h>56</h><x2>410</x2><y2>712</y2><w2>56</w2><h2>56</h2>'
-        f'<o>0</o><o2>0</o2><acl>0</acl><pp>0</pp><an>1</an><de>0</de><di>0</di><dedi>0</dedi>'
-        f'<domaine>0</domaine><text><![CDATA[]]></text><contenu2><![CDATA[mat-right.png]]></contenu2>'
-        f'<data><![CDATA[]]></data><color>White</color><selectcolor>#004A53</selectcolor><ind>3</ind></bloc>'
-        f'<bloc><type>text</type><fontsize>13</fontsize><x>-2</x><y>-2</y><w>230</w><h>28</h>'
-        f'<x2>-2</x2><y2>-2</y2><w2>230</w2><h2>28</h2><align>Center</align>'
-        f'<text><![CDATA[Lycée bnou alyassamine / quiz_Info]]></text><data></data><src></src>'
-        f'<color>white</color><css>background-color:#0489B1;border:solid 0px black;border-radius:2px;</css>'
-        f'<ind>4</ind><cssadd></cssadd><an>3</an><de>2500</de><domaine></domaine></bloc></d>'
-    )
+def backup_file(path: Path) -> None:
+    bak = path.with_suffix(path.suffix + ".bak")
+    if not bak.exists():
+        shutil.copy2(path, bak)
 
 
-def echapper_pour_js(xml_str: str) -> str:
-    return xml_str.replace("\\", "\\\\").replace('"', '\\"')
+def run_patch() -> None:
+    if INDEX_HTML.exists():
+        backup_file(INDEX_HTML)
+        html_txt = INDEX_HTML.read_text(encoding="utf-8", errors="replace")
+        if "quizFullEditorModal" not in html_txt:
+            if "</body>" in html_txt:
+                html_txt = html_txt.replace("</body>", EDITOR_MODAL_HTML + "\n</body>", 1)
+            else:
+                html_txt += "\n" + EDITOR_MODAL_HTML
+            INDEX_HTML.write_text(html_txt, encoding="utf-8")
+            print(f"[OK] Modale ajoutée dans {INDEX_HTML}")
+        else:
+            print("[INFO] Modale déjà présente dans index.html")
+    else:
+        print(f"[ERREUR] {INDEX_HTML} introuvable")
 
-
-def trouver_fichiers_page_js(base_www: Path) -> list[Path]:
-    if not base_www.exists():
-        return []
-    return [
-        p for p in base_www.rglob("page.js")
-        if not p.name.endswith(".bak") and ".git" not in p.parts
-    ]
-
-
-def determiner_type_module(page_js: Path, contenu_js: str) -> str:
-    chemin_str = f"{page_js.parent} {contenu_js[:4000]}".lower()
-    if any(k in chemin_str for k in ["excel", "tableur", "module2", "module 2", "m2"]):
-        return "EXCEL"
-    if any(k in chemin_str for k in ["word", "traitement", "texte", "module3", "module 3", "m3"]):
-        return "WORD"
-    if any(k in chemin_str for k in ["systeme", "système", "exploitation", "windows", "os", "module1", "module 1", "m1"]):
-        return "OS"
-    return "EXCEL"
-
-
-def mettre_a_jour_fichier(page_js: Path, code_module: str):
-    titre = TITRES_MODULES[code_module]
-    questions = BANQUE_QUESTIONS[code_module]
-    data_dir = page_js.parent.parent / "data" if page_js.parent.name == "javascript" else page_js.parent / "data"
-
-    backup_js = page_js.with_suffix(".js.bak")
-    if not backup_js.exists():
-        shutil.copy2(page_js, backup_js)
-
-    contenu_js = page_js.read_text(encoding="utf-8", errors="replace")
-    contenu_js = re.sub(r"Auto-&eacute;valuation en système informatique", titre, contenu_js)
-
-    data_dir.mkdir(parents=True, exist_ok=True)
-    total_q = len(questions)
-
-    for idx, (question, choices) in enumerate(questions, start=1):
-        xml_brut = construire_xml_page(idx, total_q, question, choices)
-        (data_dir / f"page{idx}.xml").write_text(xml_brut, encoding="utf-8")
-
-        xml_js = echapper_pour_js(xml_brut)
-        pattern = re.compile(rf'(poff\[{idx}\]\s*=\s*")(.*?)("\s*;)', re.DOTALL)
-        if pattern.search(contenu_js):
-            contenu_js = pattern.sub(lambda m: f"{m.group(1)}{xml_js}{m.group(3)}", contenu_js, count=1)
-
-    page_js.write_text(contenu_js, encoding="utf-8")
-    print(f"[OK] {code_module} -> {page_js} ({total_q} questions)")
+    if APP_JS.exists():
+        backup_file(APP_JS)
+        js_txt = APP_JS.read_text(encoding="utf-8", errors="replace")
+        if "initFullQuizEditor" not in js_txt:
+            js_txt += "\n" + FULL_EDITOR_JS
+            APP_JS.write_text(js_txt, encoding="utf-8")
+            print(f"[OK] Éditeur complet et garde renderQuizAdminForm ajoutés dans {APP_JS}")
+        else:
+            print("[INFO] Éditeur complet déjà présent dans app.js")
+    else:
+        print(f"[ERREUR] {APP_JS} introuvable")
 
 
 if __name__ == "__main__":
-    fichiers = trouver_fichiers_page_js(BASE_WWW)
-    if not fichiers:
-        print(f"[ERREUR] Aucun fichier page.js trouvé dans : {BASE_WWW}")
-        print("Vérifie le chemin BASE_WWW ou les noms des dossiers dans www.")
-    else:
-        for f in fichiers:
-            txt = f.read_text(encoding="utf-8", errors="replace")
-            mod_code = determiner_type_module(f, txt)
-            mettre_a_jour_fichier(f, mod_code)
+    run_patch()
