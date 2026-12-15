@@ -66,7 +66,6 @@
         <button type="button" id="btn-open-scan-modal" class="nav-btn" style="background:#0d9488; color:#fff; width:100%; padding:10px; margin-top:15px; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">
           📷 Scanner Document (OCR)
         </button>
-      
       </nav>
 
       <div class="sidebar-footer" style="display:flex; flex-direction:column; gap:7px;">
@@ -727,7 +726,7 @@
       <section id="tab-quiz-admin" class="tab-panel">
         <header class="view-header">
           <h2>🎯 Gestion de l'Auto-évaluation &amp; Quiz Élèves</h2>
-          <p class="view-subtitle">Activer/masquer l'évaluation, planifier les dates/heures et choisir la colonne cible des notes (moyenne de 3 essais).</p>
+          <p class="view-subtitle">Activer/masquer l'évaluation, planifier les dates/heures, choisir la colonne cible des notes et gérer les Quiz (Module 1 &amp; Module 2).</p>
         </header>
 
         <div class="card">
@@ -782,7 +781,7 @@
 
             <div class="form-row">
               <label for="qa-lien-quiz">Lien ou fichier du Quiz :</label>
-              <input type="text" id="qa-lien-quiz" class="ctk-input" value="www/systeme/index.html" placeholder="Ex: www/systeme/index.html" />
+              <input type="text" id="qa-lien-quiz" class="ctk-input" value="Module 2/systeme_ex/index.html" placeholder="Ex: Module 2/systeme_ex/index.html" />
             </div>
 
             <div style="grid-column: 1 / -1; display:flex; gap:10px; align-items:center; margin-top:8px;">
@@ -790,6 +789,48 @@
               <a href="eleve.html" target="_blank" class="btn-outline" style="text-decoration:none;">👁️ Aperçu page Élève</a>
             </div>
           </form>
+        </div>
+
+        <!-- LIENS DES QUIZ PAR MODULE + BOUTON MODIFIER -->
+        <div class="card" style="margin-top:16px;">
+          <h3>📚 Liens des Quiz &amp; Édition des Questions / Barème</h3>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:14px; margin-top:12px;">
+            <div style="border:1px solid #cbd5e1; border-radius:8px; padding:12px; background:#f8fafc;">
+              <h4 style="margin:0 0 8px;">Module 1</h4>
+              <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0;">
+                <a href="Module 1/index.html" target="_blank" style="font-weight:600; color:#2563eb;">🔗 Accéder au Quiz Module 1</a>
+              </div>
+            </div>
+
+            <div style="border:1px solid #cbd5e1; border-radius:8px; padding:12px; background:#f8fafc;">
+              <h4 style="margin:0 0 8px;">Module 2 : Les Logiciels</h4>
+              <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #e2e8f0;">
+                <a href="Module 2/systeme_ex/index.html" target="_blank" style="font-weight:600; color:#2563eb;">🔗 Système d'exploitation</a>
+                <button type="button" class="btn-outline" onclick="ouvrirEditeurQuizProf('systeme_ex')">✏️ Modifier</button>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #e2e8f0;">
+                <a href="Module 2/Word/index.html" target="_blank" style="font-weight:600; color:#2563eb;">🔗 Traitement de texte (Word)</a>
+                <button type="button" class="btn-outline" onclick="ouvrirEditeurQuizProf('Word')">✏️ Modifier</button>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0;">
+                <a href="Module 2/Excel/index.html" target="_blank" style="font-weight:600; color:#2563eb;">🔗 Tableur (Excel)</a>
+                <button type="button" class="btn-outline" onclick="ouvrirEditeurQuizProf('Excel')">✏️ Modifier</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- PANNEAU D'ÉDITION DES QUESTIONS ET DU BARÈME -->
+          <div id="prof-quiz-editor-panel" style="display:none; margin-top:18px; border:2px solid #1e3a5f; border-radius:8px; padding:14px; background:#ffffff;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <h4 id="prof-quiz-editor-title" style="margin:0;">Édition du Quiz</h4>
+              <button type="button" class="btn-outline" onclick="fermerEditeurQuizProf()">✕ Fermer</button>
+            </div>
+            <div id="prof-quiz-questions-list" style="max-height:460px; overflow-y:auto; padding-right:6px;"></div>
+            <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:14px;">
+              <button type="button" class="btn-primary" onclick="enregistrerQuizProfLocal()">💾 Enregistrer les modifications</button>
+              <button type="button" class="btn-secondary" onclick="exporterQuizProfJson()">📥 Télécharger quiz.json</button>
+            </div>
+          </div>
         </div>
       </section>
     </main>
@@ -853,6 +894,97 @@
   <script src="js/functions.js"></script>
   <script src="js/app.js"></script>
 
+  <!-- SCRIPT GESTION QUESTIONS & BARÈME QUIZ (PROF) -->
+  <script>
+    let quizProfActiveFolder = null;
+    let quizProfQuestions = [];
+
+    async function ouvrirEditeurQuizProf(folderName) {
+      quizProfActiveFolder = folderName;
+      const storageKey = `quiz_override_${folderName}`;
+      const saved = localStorage.getItem(storageKey);
+
+      if (saved) {
+        quizProfQuestions = JSON.parse(saved);
+      } else {
+        try {
+          const res = await fetch(`Module 2/${folderName}/data/quiz.json?t=${Date.now()}`);
+          const json = await res.json();
+          quizProfQuestions = json.questions || [];
+        } catch (e) {
+          console.error("Erreur chargement quiz.json:", e);
+          quizProfQuestions = [];
+        }
+      }
+
+      document.getElementById("prof-quiz-editor-title").textContent =
+        `Édition du Quiz — ${folderName} (${quizProfQuestions.length} questions)`;
+      afficherFormulaireQuizProf();
+      document.getElementById("prof-quiz-editor-panel").style.display = "block";
+    }
+
+    function afficherFormulaireQuizProf() {
+      const container = document.getElementById("prof-quiz-questions-list");
+      container.innerHTML = "";
+
+      quizProfQuestions.forEach((q, qIdx) => {
+        const card = document.createElement("div");
+        card.style.cssText = "border-bottom:1px solid #e2e8f0; padding:10px 0;";
+
+        const optsHtml = (q.options || []).map((opt, oIdx) => `
+          <div style="display:flex; align-items:center; gap:8px; margin:5px 0;">
+            <input type="radio" name="prof_correct_${qIdx}" ${Number(q.reponse) === oIdx ? "checked" : ""}
+                   onchange="quizProfQuestions[${qIdx}].reponse = ${oIdx}" title="Bonne réponse">
+            <input type="text" class="ctk-input" style="flex:1;" value="${String(opt).replace(/"/g, "&quot;")}"
+                   onchange="quizProfQuestions[${qIdx}].options[${oIdx}] = this.value">
+          </div>
+        `).join("");
+
+        card.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+            <strong>Question ${qIdx + 1}</strong>
+            <label style="font-weight:600;">
+              Barème (pts) :
+              <input type="number" step="0.5" min="0" class="ctk-input" style="width:75px; display:inline-block;"
+                     value="${q.points ?? 1}"
+                     onchange="quizProfQuestions[${qIdx}].points = parseFloat(this.value) || 0">
+            </label>
+          </div>
+          <input type="text" class="ctk-input" style="width:100%; margin:8px 0;"
+                 value="${String(q.question || "").replace(/"/g, "&quot;")}"
+                 onchange="quizProfQuestions[${qIdx}].question = this.value">
+          <div>${optsHtml}</div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function enregistrerQuizProfLocal() {
+      if (!quizProfActiveFolder) return;
+      localStorage.setItem(`quiz_override_${quizProfActiveFolder}`, JSON.stringify(quizProfQuestions));
+      alert(`Modifications enregistrées pour ${quizProfActiveFolder} !`);
+    }
+
+    function exporterQuizProfJson() {
+      if (!quizProfActiveFolder) return;
+      const payload = {
+        module: "Module 2",
+        theme: quizProfActiveFolder,
+        total_questions: quizProfQuestions.length,
+        questions: quizProfQuestions
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "quiz.json";
+      a.click();
+    }
+
+    function fermerEditeurQuizProf() {
+      document.getElementById("prof-quiz-editor-panel").style.display = "none";
+    }
+  </script>
+
   <!-- MODAL SCANNER DOCUMENT (OCR) -->
   <div id="modal-scan-ocr" class="modal hidden" style="position:fixed; inset:0; background:rgba(0,0,0,0.55); display:none; align-items:center; justify-content:center; z-index:9999;">
     <div style="background:#fff; padding:20px; border-radius:10px; width:92%; max-width:560px; box-shadow:0 10px 25px rgba(0,0,0,0.2);">
@@ -894,7 +1026,7 @@
     </div>
   </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     (function () {
       const SUPABASE_URL = "https://jvmvzmexysifivrlmqfm.supabase.co";
