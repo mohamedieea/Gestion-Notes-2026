@@ -19,16 +19,6 @@ class AppController {
     this.initDOM();
     this.bindEvents();
     this.refreshAllViews();
-    this._initCloudSync();
-  }
-
-  async _initCloudSync() {
-    if (this.store && typeof this.store.syncFromCloud === "function") {
-      const synced = await this.store.syncFromCloud();
-      if (synced) {
-        this.refreshAllViews();
-      }
-    }
   }
 
   initDOM() {
@@ -75,56 +65,6 @@ class AppController {
       this.showToast("Classeur Excel (.xlsx) exporté avec succès.");
     });
 
-    const getCurrentClassAndSem = () => {
-      const notesActive = document.getElementById("tab-notes")?.classList.contains("active");
-      const classesActive = document.getElementById("tab-classes")?.classList.contains("active");
-      const tpActive = document.getElementById("tab-tp")?.classList.contains("active");
-      const cls = notesActive
-        ? document.getElementById("notes-class-select").value
-        : classesActive
-        ? document.getElementById("classes-target-select").value
-        : tpActive
-        ? document.getElementById("tp-classe").value
-        : document.getElementById("dash-class-select").value;
-      const sem = notesActive
-        ? document.getElementById("notes-semester-select").value
-        : tpActive
-        ? `S${document.getElementById("tp-semestre").value}`
-        : document.getElementById("dash-semester-select").value || "S1";
-      return { cls, sem };
-    };
-
-    const handleExportMassarSelected = () => {
-      const { cls, sem } = getCurrentClassAndSem();
-      if (!cls || this.store.getClassStudents(cls).length === 0) {
-        this.showToast(`La classe ${cls || ""} est vide.`);
-        return;
-      }
-      const fileName = this.exportService.exportMassarSelectedClass(cls, sem);
-      this.showToast(`Export Massar réussi : ${fileName}`);
-    };
-
-    const handleExportMassarAll = () => {
-      const { sem } = getCurrentClassAndSem();
-      const count = this.exportService.exportMassarAllClasses(sem);
-      if (count === 0) {
-        this.showToast("Aucune classe active à exporter.");
-      } else {
-        this.showToast(`${count} fichier(s) Massar (${sem}) exporté(s).`);
-      }
-    };
-
-    ["btn-export-massar-selected", "btn-notes-massar-selected"].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) el.addEventListener("click", handleExportMassarSelected);
-    });
-
-    ["btn-export-massar-all", "btn-notes-massar-all"].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) el.addEventListener("click", handleExportMassarAll);
-    });
-
-
     document.getElementById("dash-btn-afficher").addEventListener("click", () => this.renderDashboardNotes());
     document.getElementById("dash-semester-select").addEventListener("change", () => this.renderDashboardNotes());
 
@@ -137,16 +77,9 @@ class AppController {
       const targetClass = document.getElementById("classes-target-select").value;
       if (!file || !targetClass) return;
       try {
-        const res = await this.excelService.importSingleFile(file, targetClass, true);
+        const count = await this.excelService.importSingleFile(file, targetClass);
         this.refreshAllViews();
-        document.getElementById("classes-target-select").value = res.className;
-        document.getElementById("dash-class-select").value = res.className;
-        if (res.semester) {
-          document.getElementById("dash-semester-select").value = res.semester;
-          document.getElementById("notes-semester-select").value = res.semester;
-        }
-        this.refreshAllViews();
-        this.showToast(`${res.count} élève(s) et notes (${res.semester}) importés dans ${res.className}.`);
+        this.showToast(`${count} élève(s) importé(s) dans ${targetClass}.`);
       } catch (err) {
         this.showToast(`Erreur : ${err.message}`);
       }
@@ -531,52 +464,7 @@ Voulez-vous MODIFIER cette séance existante ?`
     document.getElementById("btn-tp-retour").addEventListener("click", () => this.switchTab("dashboard"));
 
     // ==================== 6. STATISTIQUES ====================
-    // ==================== 6. STATISTIQUES ====================
-    document.querySelectorAll(".stats-subtab-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const target = btn.dataset.statsTab;
-        document.querySelectorAll(".stats-subtab-btn").forEach((b) => {
-          const active = b.dataset.statsTab === target;
-          b.classList.toggle("btn-primary", active);
-          b.classList.toggle("btn-outline", !active);
-        });
-        document.querySelectorAll(".stats-subtab-panel").forEach((panel) => {
-          panel.style.display = panel.id === `stats-subtab-${target}` ? "" : "none";
-        });
-        this.renderStats();
-      });
-    });
-
-    document.querySelectorAll('input[name="stats-gen-sem"]').forEach((radio) => {
-      radio.addEventListener("change", () => this.renderGeneralStats());
-    });
-
-    document.getElementById("stats-eleve-class-select").addEventListener("change", () => {
-      document.getElementById("stats-eleve-query").value = "";
-    });
-    document.getElementById("stats-eleve-sem-select").addEventListener("change", () => {
-      if (document.getElementById("stats-eleve-query").value.trim()) {
-        this.renderStudentStats();
-      }
-    });
-    document.getElementById("stats-eleve-query").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        this.renderStudentStats();
-      }
-    });
-    document.getElementById("btn-stats-eleve-search").addEventListener("click", () => this.renderStudentStats());
-
     document.getElementById("stats-class-select").addEventListener("change", () => this.renderStats());
-    document.getElementById("stats-cls-sem-select").addEventListener("change", () => this.renderStats());
-    document.getElementById("btn-stats-cls-ok").addEventListener("click", () => this.renderStats());
-
-    document.getElementById("btn-stats-refresh").addEventListener("click", () => {
-      this.renderStats();
-      this.showToast("Statistiques actualisées.");
-    });
-
-    document.getElementById("btn-stats-export-xlsx").addEventListener("click", () => this.exportStatsBilanXlsx());
     document.getElementById("btn-print-bilan").addEventListener("click", () => window.print());
 
     // ==================== 7. PARAMÈTRES & DICTIONNAIRE ====================
@@ -682,26 +570,6 @@ Voulez-vous MODIFIER cette séance existante ?`
       e.target.value = "";
     });
 
-    // ==================== 8. GESTION AUTO-ÉVALUATION (PROF) ====================
-    const formQuizAdmin = document.getElementById("form-quiz-admin");
-    if (formQuizAdmin) {
-      formQuizAdmin.addEventListener("submit", (e) => {
-        e.preventDefault();
-        this.store.state.quiz_config = {
-          active: document.getElementById("qa-active").value === "true",
-          titre: document.getElementById("qa-titre").value.trim() || "Auto-évaluation Informatique",
-          semestre: document.getElementById("qa-semestre").value,
-          colonne: document.getElementById("qa-colonne").value,
-          date_debut: document.getElementById("qa-date-debut").value,
-          date_fin: document.getElementById("qa-date-fin").value,
-          max_essais: parseInt(document.getElementById("qa-max-essais").value, 10) || 3,
-          lien_quiz: document.getElementById("qa-lien-quiz").value.trim() || "www/systeme/index.html"
-        };
-        this.store.save();
-        this.showToast("✅ Paramètres de l'auto-évaluation enregistrés et synchronisés.");
-      });
-    }
-
     document.getElementById("btn-reset-demo").addEventListener("click", () => {
       if (confirm("Réinitialiser avec 10 classes vierges (TCSF-1 à TCSF-10) ?")) {
         this.store.reset();
@@ -726,7 +594,6 @@ Voulez-vous MODIFIER cette séance existante ?`
     this.renderTpRoomGrid();
     this.renderStats();
     this.renderParamsForm();
-    (typeof this.renderQuizAdminForm === 'function' && this.renderQuizAdminForm());
   }
 
   syncCahierDateMode() {
@@ -763,8 +630,7 @@ Voulez-vous MODIFIER cette séance existante ?`
       "notes-class-select",
       "cahier-classe",
       "tp-classe",
-      "stats-class-select",
-      "stats-eleve-class-select"
+      "stats-class-select"
     ];
 
     selectIds.forEach((id) => {
@@ -1155,68 +1021,6 @@ Voulez-vous MODIFIER cette séance existante ?`
     this.bindTpInteractions(allStudents, semKey);
   }
 
-  _applyTpMoveOrSwap(allStudents, sourceMat, targetCell) {
-    if (!sourceMat || !targetCell) return;
-    const s1 = allStudents.find((s) => s.matricule === sourceMat);
-    if (!s1) return;
-
-    const targetMat = targetCell.dataset.mat;
-    const targetPoste = targetCell.dataset.poste;
-    const targetSeat = Number(targetCell.dataset.seat || 1);
-
-    if (targetMat && targetMat !== sourceMat) {
-      const s2 = allStudents.find((s) => s.matricule === targetMat);
-      if (s2) {
-        const tmpPoste = s1.poste;
-        const tmpSeat = s1.seat;
-        s1.poste = s2.poste;
-        s1.seat = s2.seat;
-        s2.poste = tmpPoste;
-        s2.seat = tmpSeat;
-        this.setTpDirty(true);
-        this.renderTpRoomGrid();
-        this.showToast(`Permuté : ${s1.nom} ↔ ${s2.nom}. Cliquez sur « Enregistrer / Actualiser » (2412) pour fixer.`);
-      }
-    } else if (!targetMat && targetPoste) {
-      s1.poste = targetPoste;
-      s1.seat = targetSeat;
-      this.setTpDirty(true);
-      this.renderTpRoomGrid();
-      this.showToast(`${s1.nom} déplacé vers ${targetPoste}. Cliquez sur « Enregistrer / Actualiser » (2412) pour fixer.`);
-    }
-  }
-
-  _applyTpMoveOrSwap(allStudents, sourceMat, targetCell) {
-    if (!sourceMat || !targetCell) return;
-    const s1 = allStudents.find((s) => s.matricule === sourceMat);
-    if (!s1) return;
-
-    const targetMat = targetCell.dataset.mat;
-    const targetPoste = targetCell.dataset.poste;
-    const targetSeat = Number(targetCell.dataset.seat || 1);
-
-    if (targetMat && targetMat !== sourceMat) {
-      const s2 = allStudents.find((s) => s.matricule === targetMat);
-      if (s2) {
-        const tmpPoste = s1.poste;
-        const tmpSeat = s1.seat;
-        s1.poste = s2.poste;
-        s1.seat = s2.seat;
-        s2.poste = tmpPoste;
-        s2.seat = tmpSeat;
-        this.setTpDirty(true);
-        this.renderTpRoomGrid();
-        this.showToast(`Permuté : ${s1.nom} ↔ ${s2.nom}. Cliquez sur « Enregistrer / Actualiser » (2412) pour fixer.`);
-      }
-    } else if (!targetMat && targetPoste) {
-      s1.poste = targetPoste;
-      s1.seat = targetSeat;
-      this.setTpDirty(true);
-      this.renderTpRoomGrid();
-      this.showToast(`${s1.nom} déplacé vers ${targetPoste}. Cliquez sur « Enregistrer / Actualiser » (2412) pour fixer.`);
-    }
-  }
-
   bindTpInteractions(allStudents, semKey) {
     document.querySelectorAll(".py-tp-note-cell").forEach((inp) => {
       inp.addEventListener("input", () => {
@@ -1228,14 +1032,11 @@ Voulez-vous MODIFIER cette séance existante ?`
       });
     });
 
-    let touchSourceMat = null;
-    let touchSourceEl = null;
-    let touchMoved = false;
-
     document.querySelectorAll(".py-tp-student-cell").forEach((cell) => {
       const mat = cell.dataset.mat;
+      const poste = cell.dataset.poste;
+      const seat = Number(cell.dataset.seat || 1);
 
-      // Support Souris (HTML5 Drag & Drop)
       cell.addEventListener("dragstart", (e) => {
         if (!mat) {
           e.preventDefault();
@@ -1257,48 +1058,33 @@ Voulez-vous MODIFIER cette séance existante ?`
         cell.classList.remove("drag-over");
         const sourceMat = this.draggedStudentMatricule || e.dataTransfer.getData("text/plain");
         this.draggedStudentMatricule = null;
-        this._applyTpMoveOrSwap(allStudents, sourceMat, cell);
-      });
+        if (!sourceMat) return;
 
-      // Support Tactile Tablette (Touch Events)
-      cell.addEventListener("touchstart", (e) => {
-        if (!mat) return;
-        touchSourceMat = mat;
-        touchSourceEl = cell;
-        touchMoved = false;
-        cell.classList.add("is-swap-selected");
-      }, { passive: true });
+        const s1 = allStudents.find((s) => s.matricule === sourceMat);
+        if (!s1) return;
 
-      cell.addEventListener("touchmove", (e) => {
-        if (!touchSourceMat) return;
-        touchMoved = true;
-        if (e.cancelable) e.preventDefault();
-        const touch = e.touches[0];
-        document.querySelectorAll(".py-tp-student-cell.drag-over").forEach((el) => el.classList.remove("drag-over"));
-        const elemUnder = document.elementFromPoint(touch.clientX, touch.clientY);
-        const targetCell = elemUnder ? elemUnder.closest(".py-tp-student-cell") : null;
-        if (targetCell && targetCell !== touchSourceEl) {
-          targetCell.classList.add("drag-over");
-        }
-      }, { passive: false });
-
-      cell.addEventListener("touchend", (e) => {
-        if (!touchSourceMat) return;
-        const srcMat = touchSourceMat;
-        touchSourceMat = null;
-        if (touchSourceEl) touchSourceEl.classList.remove("is-swap-selected");
-        document.querySelectorAll(".py-tp-student-cell.drag-over").forEach((el) => el.classList.remove("drag-over"));
-
-        if (!touchMoved) return;
-        const touch = e.changedTouches[0];
-        const elemUnder = document.elementFromPoint(touch.clientX, touch.clientY);
-        const targetCell = elemUnder ? elemUnder.closest(".py-tp-student-cell") : null;
-        if (targetCell && targetCell !== cell) {
-          this._applyTpMoveOrSwap(allStudents, srcMat, targetCell);
+        if (mat && mat !== sourceMat) {
+          const s2 = allStudents.find((s) => s.matricule === mat);
+          if (s2) {
+            const tmpPoste = s1.poste;
+            const tmpSeat = s1.seat;
+            s1.poste = s2.poste;
+            s1.seat = s2.seat;
+            s2.poste = tmpPoste;
+            s2.seat = tmpSeat;
+            this.setTpDirty(true);
+            this.renderTpRoomGrid();
+            this.showToast(`Permuté : ${s1.nom} ↔ ${s2.nom}. Cliquez sur « Enregistrer / Actualiser » (2412) pour fixer.`);
+          }
+        } else if (!mat) {
+          s1.poste = poste;
+          s1.seat = seat;
+          this.setTpDirty(true);
+          this.renderTpRoomGrid();
+          this.showToast(`${s1.nom} déplacé vers ${poste}. Cliquez sur « Enregistrer / Actualiser » (2412) pour fixer.`);
         }
       });
 
-      // Clic simple / Mode permutation
       cell.addEventListener("click", () => {
         if (!mat) return;
         if (this.swapModeActive) {
@@ -1337,14 +1123,14 @@ Voulez-vous MODIFIER cette séance existante ?`
     let botStu = null;
 
     if (grp === "G1") {
-      topStu = assigned.find((s) => Number(s.seat) === 1) || assigned[0] || null;
-      botStu = assigned.find((s) => Number(s.seat) === 2 && s !== topStu) || (assigned.length > 1 ? assigned[1] : null);
+      topStu = assigned[0] || null;
+      botStu = assigned[1] || null;
     } else if (grp === "G2") {
-      botStu = assigned.find((s) => Number(s.seat) === 2) || assigned[0] || null;
-      topStu = assigned.find((s) => Number(s.seat) === 1 && s !== botStu) || (assigned.length > 1 ? assigned[1] : null);
+      botStu = assigned[0] || null;
+      topStu = assigned[1] || null;
     } else {
-      topStu = assigned.find((s) => Number(s.seat) === 1) || assigned[0] || null;
-      botStu = assigned.find((s) => Number(s.seat) === 2 && s !== topStu) || assigned[1] || null;
+      topStu = assigned.find((s) => s.seat === 1) || assigned[0] || null;
+      botStu = assigned.find((s) => s.seat === 2 && s !== topStu) || assigned[1] || null;
     }
 
     const topNum = topStu ? allStudents.indexOf(topStu) + 1 : "";
@@ -1389,158 +1175,20 @@ Voulez-vous MODIFIER cette séance existante ?`
     `;
   }
 
-  _getStudentMoyenneForMode(student, semMode) {
-    if (semMode === "ALL") {
-      const m1 = DataStore.computeMoyenne(student.notes?.S1, student.bonus);
-      const m2 = DataStore.computeMoyenne(student.notes?.S2, student.bonus);
-      if (m1 !== null && m2 !== null) return +((m1 + m2) / 2).toFixed(2);
-      return m1 !== null ? m1 : m2;
-    }
-    return DataStore.computeMoyenne(student.notes?.[semMode], student.bonus);
-  }
-
-  renderGeneralStats() {
-    const semMode = document.querySelector('input[name="stats-gen-sem"]:checked')?.value || "S1";
-    const classes = this.appConfigService.getConfig().classes || [];
-    const toutesMoyennes = [];
-    let totalAbsences = 0;
-    const lignesSynthese = [];
-
-    classes.forEach((cls) => {
-      const students = this.store.getClassStudents(cls);
-      const moys = students
-        .map((s) => this._getStudentMoyenneForMode(s, semMode))
-        .filter((m) => m !== null);
-      const absCls = students.reduce((acc, s) => acc + (s.absences || []).length, 0);
-
-      toutesMoyennes.push(...moys);
-      totalAbsences += absCls;
-
-      const moyC = moys.length ? (moys.reduce((a, b) => a + b, 0) / moys.length).toFixed(2) : "0.00";
-      const admisC = moys.filter((m) => m >= 10).length;
-      const tauxC = moys.length ? ((admisC / moys.length) * 100).toFixed(1) : "0.0";
-
-      lignesSynthese.push(
-        `• ${cls} (${moys.length}/${students.length} évalués) : Moyenne = ${moyC}/20 | Réussite = ${tauxC}% | Absences = ${absCls}`
-      );
-    });
-
-    const nbEleves = toutesMoyennes.length;
-    const moyMax = nbEleves ? Math.max(...toutesMoyennes).toFixed(2) : "0.00";
-    const moyMin = nbEleves ? Math.min(...toutesMoyennes).toFixed(2) : "0.00";
-    const nbSup10 = toutesMoyennes.filter((m) => m >= 10).length;
-    const nbInf10 = toutesMoyennes.filter((m) => m < 10).length;
-    const moyGlob = nbEleves ? (toutesMoyennes.reduce((a, b) => a + b, 0) / nbEleves).toFixed(2) : "0.00";
-    const tauxGlob = nbEleves ? ((nbSup10 / nbEleves) * 100).toFixed(1) : "0.0";
-
-    document.getElementById("gen-total-eleves").textContent = String(nbEleves);
-    document.getElementById("gen-moy-max").textContent = moyMax;
-    document.getElementById("gen-moy-min").textContent = moyMin;
-    document.getElementById("gen-sup-10").textContent = String(nbSup10);
-    document.getElementById("gen-inf-10").textContent = String(nbInf10);
-    document.getElementById("gen-moy-globale").textContent = `${moyGlob}/20 (${tauxGlob}%)`;
-
-    document.getElementById("gen-synthese-box").textContent =
-      `Semestre : ${semMode}  |  Total absences : ${totalAbsences} séance(s)\n` +
-      `----------------------------------------------------------------------\n` +
-      (lignesSynthese.length ? lignesSynthese.join("\n") : "Aucune classe configurée.");
-  }
-
-  renderStudentStats() {
-    const cls = document.getElementById("stats-eleve-class-select").value;
-    const sem = document.getElementById("stats-eleve-sem-select").value || "S1";
-    const query = document.getElementById("stats-eleve-query").value.trim().toLowerCase();
-
-    if (!cls) return;
-    const students = this.store.getClassStudents(cls);
-    if (!query) {
-      this.showToast("Saisissez le numéro (N°), le nom ou le code Massar de l'élève.");
-      return;
-    }
-
-    const idxFound = students.findIndex(
-      (s, i) =>
-        String(s.numero || i + 1) === query ||
-        String(s.nom || "").toLowerCase().includes(query) ||
-        String(s.matricule || "").toLowerCase().includes(query)
-    );
-
-    if (idxFound === -1) {
-      this.showToast(`Aucun élève trouvé pour « ${query} » dans ${cls}.`);
-      return;
-    }
-
-    const stu = students[idxFound];
-    const numAffiche = stu.numero || idxFound + 1;
-    const notesSem = stu.notes?.[sem] || createEmptySemNotes();
-    const moyEl = DataStore.computeMoyenne(notesSem, stu.bonus);
-
-    const toutesMoys = students
-      .map((s) => DataStore.computeMoyenne(s.notes?.[sem], s.bonus))
-      .filter((m) => m !== null)
-      .sort((a, b) => b - a);
-
-    const rang = moyEl !== null ? toutesMoys.indexOf(moyEl) + 1 : "-";
-    const totalAbs = (stu.absences || []).length;
-    const bonusVal = parseFloat(stu.bonus) || 0;
-    const decision =
-      moyEl === null
-        ? "Non évalué"
-        : moyEl >= 10
-        ? "مقبول / Validé (≥ 10)"
-        : "غير مقبول / Non validé (< 10)";
-
-    document.getElementById("el-kpi-identite").textContent = `N°${numAffiche} — ${stu.nom}`;
-    document.getElementById("el-kpi-absences").textContent = `${totalAbs} séance(s)`;
-    document.getElementById("el-kpi-moyenne").textContent =
-      moyEl !== null ? `${moyEl.toFixed(2)} / 20 (Rang ${rang}/${toutesMoys.length})` : `- / 20`;
-
-    const fmtNote = (v) => (v !== "" && v !== undefined && v !== null ? `${v}/20` : "-");
-
-    document.getElementById("el-details-box").textContent =
-      `Classe : ${cls}   |   Semestre : ${sem}   |   Massar : ${stu.matricule}\n` +
-      `----------------------------------------------------------------------\n` +
-      `• C1 : ${fmtNote(notesSem.cc1)}        |  • C2 : ${fmtNote(notesSem.cc2)}\n` +
-      `• C3 (TP1) : ${fmtNote(notesSem.cc3)} |  • C4 (TP2) : ${fmtNote(notesSem.cc4)}\n` +
-      `• Activités : ${fmtNote(notesSem.activite)} |  • Cahier : ${fmtNote(notesSem.cahier)}\n` +
-      `• Bonus : ${bonusVal >= 0 ? "+" : ""}${bonusVal}\n` +
-      `----------------------------------------------------------------------\n` +
-      `Décision : ${decision}`;
-
-    const datesAbs = stu.absences || [];
-    document.getElementById("el-absences-box").textContent =
-      `Groupe : ${stu.groupe || "-"}  |  Poste TP : ${ClassesConfigService.formatPosteLabel(stu)}\n\n` +
-      `Dates d'absence :\n` +
-      (datesAbs.length ? datesAbs.map((d) => `• ${d}`).join("\n") : "Aucune absence enregistrée");
-  }
-
   renderStats() {
-    this.renderGeneralStats();
-
     const cls = document.getElementById("stats-class-select").value;
-    const sem = document.getElementById("stats-cls-sem-select")?.value || "S1";
     const students = this.store.getClassStudents(cls);
+    const moyennes = students
+      .map((s) => DataStore.computeMoyenne(s.notes?.S1, s.bonus))
+      .filter((m) => m !== null);
 
-    const entries = students
-      .map((s, idx) => ({
-        num: s.numero || idx + 1,
-        nom: s.nom,
-        absCount: (s.absences || []).length,
-        moy: DataStore.computeMoyenne(s.notes?.[sem], s.bonus)
-      }))
-      .filter((item) => item.moy !== null);
-
-    const moyennes = entries.map((e) => e.moy);
-
-    document.getElementById("stat-effectif").textContent = `${entries.length} / ${students.length}`;
+    document.getElementById("stat-effectif").textContent = moyennes.length;
     if (moyennes.length === 0) {
       document.getElementById("stat-moyenne").textContent = "0.00";
       document.getElementById("stat-minmax").textContent = "- / -";
       document.getElementById("stat-taux").textContent = "0%";
-      document.getElementById("cls-details-box").textContent = `Aucune note saisie pour ${cls} (${sem}).`;
-      document.getElementById("cls-resume-box").textContent = "Admis (≥ 10) : 0\nNon admis (< 10) : 0";
       document.getElementById("stats-distribution-tbody").innerHTML =
-        `<tr><td colspan="4" class="empty-row">Aucune note saisie pour ${cls} (${sem}).</td></tr>`;
+        `<tr><td colspan="4" class="empty-row">Aucune note saisie pour ${cls}.</td></tr>`;
       return;
     }
 
@@ -1548,46 +1196,17 @@ Voulez-vous MODIFIER cette séance existante ?`
     const max = Math.max(...moyennes);
     const min = Math.min(...moyennes);
     const passed = moyennes.filter((m) => m >= 10).length;
-    const failed = moyennes.length - passed;
-    const rate = ((passed / moyennes.length) * 100).toFixed(1);
+    const rate = Math.round((passed / moyennes.length) * 100);
 
-    document.getElementById("stat-moyenne").textContent = `${avg.toFixed(2)} / 20`;
+    document.getElementById("stat-moyenne").textContent = avg.toFixed(2);
     document.getElementById("stat-minmax").textContent = `${max.toFixed(2)} / ${min.toFixed(2)}`;
     document.getElementById("stat-taux").textContent = `${rate}%`;
 
-    const totalAbsCls = students.reduce((acc, s) => acc + (s.absences || []).length, 0);
-    let plusAbsentStr = "Aucun";
-    if (students.length > 0) {
-      const topAbsStu = students.reduce(
-        (best, s) => ((s.absences || []).length > (best.absences || []).length ? s : best),
-        students[0]
-      );
-      const maxAbs = (topAbsStu.absences || []).length;
-      if (maxAbs > 0) plusAbsentStr = `${topAbsStu.nom} (${maxAbs} séance(s))`;
-    }
-
-    const top3 = [...entries]
-      .sort((a, b) => b.moy - a.moy)
-      .slice(0, 3)
-      .map((item, i) => `  ${i + 1}. ${item.nom} : ${item.moy.toFixed(2)}/20`);
-
-    document.getElementById("cls-details-box").textContent =
-      `Total absences : ${totalAbsCls} séance(s) | Plus absent : ${plusAbsentStr}\n` +
-      `----------------------------------------------------------------------\n` +
-      `Top 3 (${cls} — ${sem}) :\n${top3.join("\n")}`;
-
-    document.getElementById("cls-resume-box").textContent =
-      `Classe : ${cls} (${sem})\n` +
-      `• Moyenne ≥ 10 : ${passed} élève(s) (${rate}%)\n` +
-      `• Moyenne < 10 : ${failed} élève(s)`;
-
     const tranches = [
-      { label: "18.00 – 20.00 (Excellent)", count: moyennes.filter((m) => m >= 18).length },
-      { label: "16.00 – 17.99 (Très bien)", count: moyennes.filter((m) => m >= 16 && m < 18).length },
-      { label: "14.00 – 15.99 (Bien)", count: moyennes.filter((m) => m >= 14 && m < 16).length },
-      { label: "12.00 – 13.99 (Assez bien)", count: moyennes.filter((m) => m >= 12 && m < 14).length },
-      { label: "10.00 – 11.99 (Passable)", count: moyennes.filter((m) => m >= 10 && m < 12).length },
-      { label: "< 10.00 (Insuffisant)", count: moyennes.filter((m) => m < 10).length }
+      { label: "< 08.00 (Insuffisant)", count: moyennes.filter((m) => m < 8).length },
+      { label: "08.00 – 09.99 (Passable faible)", count: moyennes.filter((m) => m >= 8 && m < 10).length },
+      { label: "10.00 – 13.99 (Assez bien)", count: moyennes.filter((m) => m >= 10 && m < 14).length },
+      { label: "14.00 – 20.00 (Bien / Très bien)", count: moyennes.filter((m) => m >= 14).length }
     ];
 
     document.getElementById("stats-distribution-tbody").innerHTML = tranches
@@ -1607,47 +1226,6 @@ Voulez-vous MODIFIER cette séance existante ?`
         `;
       })
       .join("");
-  }
-
-  exportStatsBilanXlsx() {
-    if (typeof XLSX === "undefined") {
-      this.showToast("Bibliothèque Excel indisponible.");
-      return;
-    }
-    const sem = document.getElementById("stats-cls-sem-select")?.value || "S1";
-    const classes = this.appConfigService.getConfig().classes || [];
-    const lignes = classes.map((cls) => {
-      const students = this.store.getClassStudents(cls);
-      const moys = students
-        .map((s) => DataStore.computeMoyenne(s.notes?.[sem], s.bonus))
-        .filter((m) => m !== null);
-      const eff = moys.length;
-      const moyC = eff ? +(moys.reduce((a, b) => a + b, 0) / eff).toFixed(2) : 0;
-      const admis = moys.filter((m) => m >= 10).length;
-      const taux = eff ? +((admis / eff) * 100).toFixed(1) : 0;
-      const absTot = students.reduce((acc, s) => acc + (s.absences || []).length, 0);
-
-      return {
-        Classe: cls,
-        Semestre: sem,
-        Effectif_Evalue: eff,
-        Effectif_Total: students.length,
-        Moyenne_Classe: moyC,
-        Admis_Sup_10: admis,
-        Non_Admis_Inf_10: eff - admis,
-        Taux_Reussite_Pct: taux,
-        Note_Max: eff ? Math.max(...moys) : 0,
-        Note_Min: eff ? Math.min(...moys) : 0,
-        Total_Absences: absTot
-      };
-    });
-
-    const wb = XLSX.utils.book_new();
-    const ws = XLSX.utils.json_to_sheet(lignes);
-    XLSX.utils.book_append_sheet(wb, ws, `Statistiques_${sem}`);
-    const today = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-    XLSX.writeFile(wb, `Statistiques_Classes_${sem}_${today}.xlsx`);
-    this.showToast("Bilan statistique Excel exporté.");
   }
 
   renderParamsForm() {
@@ -1864,640 +1442,3 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 });
-
-
-// --- Éditeur modulaire QCM / Cliquer-Glisser / Tableau + garde renderQuizAdminForm ---
-(function initFullQuizEditor() {
-  const DEFAULT_QUESTIONS = [
-    {
-      id: 1,
-      type: "qcm",
-      question: "Quel est le rôle principal d'un système d'exploitation ?",
-      points: 1,
-      penalty: 0,
-      choices: ["Gérer les ressources matérielles et logicielles", "Créer des tableaux", "Saisir du texte"],
-      correctIndex: 0,
-      dragItems: ["Mémoire RAM", "Disque dur", "Processeur"],
-      dragTargets: ["Stockage volatil", "Stockage permanent", "Calcul"],
-      tableRows: ["Ligne 1", "Ligne 2"],
-      tableCols: ["Critère A", "Critère B"]
-    }
-  ];
-
-  let currentQuestions = DEFAULT_QUESTIONS.map((q) => ({ ...q }));
-
-  function renderStyleFields(type, q) {
-    const box = document.getElementById("qfeStyleOptionsBox");
-    if (!box) return;
-
-    if (type === "qcm") {
-      const choicesText = (q.choices || ["Choix 1", "Choix 2", "Choix 3"]).join("\n");
-      const corrIdx = Number.isInteger(q.correctIndex) ? q.correctIndex : 0;
-      box.innerHTML = `
-        <div style="font-weight:bold;margin-bottom:6px;">Paramètres QCM (une réponse par ligne)</div>
-        <textarea id="qfeChoicesInput" rows="4" style="width:100%;padding:6px;margin-bottom:8px;">${choicesText}</textarea>
-        <label style="display:block;font-weight:bold;margin-bottom:4px;">Index de la bonne réponse (0 = 1ère ligne)</label>
-        <input type="number" id="qfeCorrectIndexInput" min="0" value="${corrIdx}" style="width:120px;padding:6px;" />
-      `;
-    } else if (type === "dragdrop") {
-      const itemsText = (q.dragItems || ["Élément A", "Élément B"]).join("\n");
-      const targetsText = (q.dragTargets || ["Zone Cible A", "Zone Cible B"]).join("\n");
-      box.innerHTML = `
-        <div style="font-weight:bold;margin-bottom:6px;">Paramètres Cliquer-Glisser (style Module 1)</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-          <div>
-            <label style="display:block;font-size:13px;margin-bottom:4px;">Étiquettes à glisser (1 par ligne)</label>
-            <textarea id="qfeDragItemsInput" rows="4" style="width:100%;padding:6px;">${itemsText}</textarea>
-          </div>
-          <div>
-            <label style="display:block;font-size:13px;margin-bottom:4px;">Zones cibles (1 par ligne)</label>
-            <textarea id="qfeDragTargetsInput" rows="4" style="width:100%;padding:6px;">${targetsText}</textarea>
-          </div>
-        </div>
-      `;
-    } else {
-      const rowsText = (q.tableRows || ["Élément 1", "Élément 2"]).join("\n");
-      const colsText = (q.tableCols || ["Colonne 1", "Colonne 2"]).join("\n");
-      box.innerHTML = `
-        <div style="font-weight:bold;margin-bottom:6px;">Paramètres Tableau / Correspondance</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-          <div>
-            <label style="display:block;font-size:13px;margin-bottom:4px;">Lignes / éléments (1 par ligne)</label>
-            <textarea id="qfeTableRowsInput" rows="4" style="width:100%;padding:6px;">${rowsText}</textarea>
-          </div>
-          <div>
-            <label style="display:block;font-size:13px;margin-bottom:4px;">Colonnes / catégories (1 par ligne)</label>
-            <textarea id="qfeTableColsInput" rows="4" style="width:100%;padding:6px;">${colsText}</textarea>
-          </div>
-        </div>
-      `;
-    }
-  }
-
-  function loadQuestionIntoForm(index) {
-    const q = currentQuestions[index] || currentQuestions[0];
-    if (!q) return;
-    document.getElementById("qfeTypeSelect").value = q.type || "qcm";
-    document.getElementById("qfePromptInput").value = q.question || "";
-    document.getElementById("qfePointsInput").value = q.points ?? 1;
-    document.getElementById("qfePenaltyInput").value = q.penalty ?? 0;
-    renderStyleFields(q.type || "qcm", q);
-  }
-
-  function populateQuestionList() {
-    const sel = document.getElementById("qfeQuestionSelect");
-    if (!sel) return;
-    sel.innerHTML = "";
-    currentQuestions.forEach((q, idx) => {
-      const opt = document.createElement("option");
-      opt.value = String(idx);
-      opt.textContent = `Q${idx + 1} [${(q.type || "qcm").toUpperCase()}] : ${(q.question || "").slice(0, 45)}`;
-      sel.appendChild(opt);
-    });
-    sel.value = "0";
-    loadQuestionIntoForm(0);
-  }
-
-  function openFullQuizEditor(moduleName, filePath) {
-    const modal = document.getElementById("quizFullEditorModal");
-    if (!modal) {
-      alert("Éditeur (" + moduleName + ") : " + filePath);
-      return;
-    }
-    const label = document.getElementById("qfeActiveFileLabel");
-    if (label) label.textContent = `${moduleName} — ${filePath}`;
-    populateQuestionList();
-    modal.style.display = "flex";
-  }
-
-  window.openFullQuizEditor = openFullQuizEditor;
-
-  function patchControllerPrototype() {
-    if (typeof AppController !== "undefined" && AppController.prototype) {
-      if (typeof AppController.prototype.renderQuizAdminForm !== "function") {
-        AppController.prototype.renderQuizAdminForm = function () {
-          const el = document.getElementById("quizAdminFormContainer");
-          if (el && !el.dataset.ready) {
-            el.dataset.ready = "1";
-          }
-        };
-      }
-      AppController.prototype.openQuizEditor = function (moduleName, filePath) {
-        openFullQuizEditor(moduleName, filePath);
-      };
-    }
-    if (window.appController && typeof window.appController.renderQuizAdminForm !== "function") {
-      window.appController.renderQuizAdminForm = function () {};
-    }
-  }
-
-  document.addEventListener("DOMContentLoaded", () => {
-    patchControllerPrototype();
-
-    const selQ = document.getElementById("qfeQuestionSelect");
-    const selType = document.getElementById("qfeTypeSelect");
-    const btnClose = document.getElementById("qfeCloseBtn");
-    const btnApply = document.getElementById("qfeApplyBtn");
-    const btnMod1 = document.getElementById("btnModifierModule1");
-
-    if (selQ) {
-      selQ.addEventListener("change", () => loadQuestionIntoForm(Number(selQ.value) || 0));
-    }
-    if (selType) {
-      selType.addEventListener("change", () => {
-        const idx = Number(selQ ? selQ.value : 0) || 0;
-        const q = currentQuestions[idx] || currentQuestions[0];
-        q.type = selType.value;
-        renderStyleFields(q.type, q);
-      });
-    }
-    if (btnClose) {
-      btnClose.addEventListener("click", () => {
-        document.getElementById("quizFullEditorModal").style.display = "none";
-      });
-    }
-    if (btnApply) {
-      btnApply.addEventListener("click", () => {
-        const idx = Number(selQ ? selQ.value : 0) || 0;
-        const q = currentQuestions[idx] || currentQuestions[0];
-        q.type = document.getElementById("qfeTypeSelect").value;
-        q.question = document.getElementById("qfePromptInput").value;
-        q.points = Number(document.getElementById("qfePointsInput").value) || 0;
-        q.penalty = Number(document.getElementById("qfePenaltyInput").value) || 0;
-
-        if (q.type === "qcm") {
-          const lines = (document.getElementById("qfeChoicesInput")?.value || "").split("\n").map((s) => s.trim()).filter(Boolean);
-          q.choices = lines.length ? lines : ["Choix 1", "Choix 2"];
-          q.correctIndex = Number(document.getElementById("qfeCorrectIndexInput")?.value) || 0;
-        } else if (q.type === "dragdrop") {
-          q.dragItems = (document.getElementById("qfeDragItemsInput")?.value || "").split("\n").map((s) => s.trim()).filter(Boolean);
-          q.dragTargets = (document.getElementById("qfeDragTargetsInput")?.value || "").split("\n").map((s) => s.trim()).filter(Boolean);
-        } else {
-          q.tableRows = (document.getElementById("qfeTableRowsInput")?.value || "").split("\n").map((s) => s.trim()).filter(Boolean);
-          q.tableCols = (document.getElementById("qfeTableColsInput")?.value || "").split("\n").map((s) => s.trim()).filter(Boolean);
-        }
-
-        window.exportedQuizPatch = JSON.parse(JSON.stringify(currentQuestions));
-        populateQuestionList();
-        alert("Question mise à jour en mémoire (window.exportedQuizPatch prêt pour export/injection).");
-      });
-    }
-    if (btnMod1) {
-      btnMod1.addEventListener("click", (e) => {
-        e.stopImmediatePropagation();
-        const select = document.getElementById("m1QuizFileSelect");
-        const chosen = (select && select.value) || window.activeQuizFile || "www/Module1/page.js";
-        openFullQuizEditor("Module 1", chosen);
-      }, true);
-    }
-  });
-})();
-
-
-// Garde automatique anti-régression pour renderQuizAdminForm
-(function ensureRenderQuizAdminForm() {
-  if (typeof AppController !== "undefined" && AppController.prototype) {
-    if (typeof AppController.prototype.renderQuizAdminForm !== "function") {
-      AppController.prototype.renderQuizAdminForm = function () {
-        const c = document.getElementById("quizAdminFormContainer");
-        if (c && !c.dataset.initialized) c.dataset.initialized = "1";
-      };
-    }
-  }
-  if (window.appController && typeof window.appController.renderQuizAdminForm !== "function") {
-    window.appController.renderQuizAdminForm = function () {};
-  }
-})();
-
-
-
-
-// --- Gestionnaire de sélection des index.html Quiz + Bouton Modifier ---
-(function initQuizIndexSelector() {
-  const QUIZ_INDEX_LIST = [
-  {
-    "label": "www",
-    "indexPath": "www/index.html",
-    "pageJsPath": "www/page.js"
-  },
-  {
-    "label": "Module 1",
-    "indexPath": "www/Module1/index.html",
-    "pageJsPath": "www/Module1/javascript/page.js"
-  },
-  {
-    "label": "Tableur",
-    "indexPath": "www/Module2/Excel/index.html",
-    "pageJsPath": "www/Module2/Excel/javascript/page.js"
-  },
-  {
-    "label": "Système d'exploitation",
-    "indexPath": "www/Module2/systeme_ex/index.html",
-    "pageJsPath": "www/Module2/systeme_ex/javascript/page.js"
-  },
-  {
-    "label": "Traitement de texte",
-    "indexPath": "www/Module2/Word/index.html",
-    "pageJsPath": "www/Module2/Word/javascript/page.js"
-  }
-];
-
-  function syncQuizSelect() {
-    const sel = document.getElementById("quizIndexSelect");
-    if (!sel) return;
-
-    if (sel.options.length === 0) {
-      QUIZ_INDEX_LIST.forEach((item) => {
-        const opt = document.createElement("option");
-        opt.value = item.indexPath;
-        opt.dataset.pagejs = item.pageJsPath;
-        opt.textContent = item.label;
-        sel.appendChild(opt);
-      });
-    }
-
-    const updateActive = () => {
-      const chosenOpt = sel.options[sel.selectedIndex];
-      if (!chosenOpt) return;
-      window.activeQuizIndex = chosenOpt.value;
-      window.activeQuizFile = chosenOpt.dataset.pagejs || chosenOpt.value;
-
-      if (window.appController && typeof window.appController.setActiveQuizFile === "function") {
-        window.appController.setActiveQuizFile(window.activeQuizFile, window.activeQuizIndex);
-      }
-    };
-
-    sel.addEventListener("change", updateActive);
-    updateActive();
-  }
-
-  function bindModifierButton() {
-    const btn = document.getElementById("btnModifierQuizIndex");
-    const sel = document.getElementById("quizIndexSelect");
-    if (!btn) return;
-
-    btn.addEventListener("click", (e) => {
-      e.preventDefault();
-      const chosenOpt = sel ? sel.options[sel.selectedIndex] : null;
-      const label = chosenOpt ? chosenOpt.textContent : "Module 1";
-      const indexPath = chosenOpt ? chosenOpt.value : "www/Module1/index.html";
-      const pageJsPath = (chosenOpt && chosenOpt.dataset.pagejs) || "www/Module1/javascript/page.js";
-
-      window.activeQuizIndex = indexPath;
-      window.activeQuizFile = pageJsPath;
-
-      if (typeof window.openFullQuizEditor === "function") {
-        window.openFullQuizEditor(label, pageJsPath, indexPath);
-      } else if (window.appController && typeof window.appController.openQuizEditor === "function") {
-        window.appController.openQuizEditor(label, pageJsPath, indexPath);
-      } else {
-        alert("Modification du quiz : " + label + "\nFichier index : " + indexPath);
-      }
-    });
-  }
-
-  document.addEventListener("DOMContentLoaded", () => {
-    syncQuizSelect();
-    bindModifierButton();
-  });
-})();
-
-
-// --- Liste déroulante stricte des 4 quiz (index.html) + bouton Modifier ---
-// --- Injection garantie de la liste des 4 quiz + bouton Modifier ---
-// --- Gestionnaire sélecteur Quiz (4 index.html) dans l'espace prof/admin ---
-// --- Gestionnaire sélecteur Quiz (4 index.html) dans l'espace prof/admin ---
-// --- Placement exclusif dans auto-évaluation / propriétés quiz (hors accueil et marges) ---
-// --- Placement dans "Liens des Quiz & Édition des Questions" / auto-évaluation ---
-// --- Gestionnaire Auto-évaluation : sélecteur 4 quiz + liste questions + types + export ---
-// --- Gestionnaire STRICT Auto-évaluation (s'affiche UNIQUEMENT au clic sur Auto-évaluation) ---
-// --- Gestionnaire STRICT Auto-évaluation (s'affiche UNIQUEMENT au clic sur Auto-évaluation) ---
-// --- Gestionnaire STRICT Auto-évaluation (s'affiche UNIQUEMENT au clic sur Auto-évaluation) ---
-// --- Gestionnaire Auto-évaluation non bloquant ---
-// --- Gestionnaire Auto-évaluation non bloquant ---
-// --- Gestionnaire Auto-évaluation final (non bloquant) ---
-// --- Gestionnaire Auto-évaluation final (non bloquant) ---
-// --- Gestionnaire Auto-évaluation final (non bloquant) ---
-// --- Auto-évaluation sans boucle ni blocage ---
-(function initAutoEvalClean() {
-  const QUIZ_MODULES = [
-    { label: "Module 1", path: "www/Module1/index.html", folder: "www/Module1" },
-    { label: "Système d'exploitation", path: "www/Module2/systeme_ex/index.html", folder: "www/Module2/systeme_ex" },
-    { label: "Traitement de texte", path: "www/Module2/Word/index.html", folder: "www/Module2/Word" },
-    { label: "Tableur", path: "www/Module2/Excel/index.html", folder: "www/Module2/Excel" }
-  ];
-
-  const QUESTION_TYPES = [
-    { value: "choix_multiple", label: "Choix multiple" },
-    { value: "cliquer_glisser", label: "Cliquer-glisser" },
-    { value: "table_correspondance", label: "Table de correspondance" }
-  ];
-
-  const state = {
-    selectedPath: QUIZ_MODULES[0].path,
-    selectedLabel: QUIZ_MODULES[0].label,
-    questionsByQuiz: {}
-  };
-
-  function defaultQuestionsFor(label) {
-    return [
-      { id: "q1", text: label + " - Question 1", type: "choix_multiple" },
-      { id: "q2", text: label + " - Question 2", type: "cliquer_glisser" },
-      { id: "q3", text: label + " - Question 3", type: "table_correspondance" }
-    ];
-  }
-
-  function extractQuestions(rawText) {
-    const list = [];
-    try {
-      const parsed = JSON.parse(rawText);
-      const arr = Array.isArray(parsed) ? parsed : (parsed.questions || parsed.quiz || []);
-      if (Array.isArray(arr)) {
-        arr.forEach((item, i) => {
-          const t = item.question || item.text || item.intitule || item.title || item.q;
-          if (t) {
-            list.push({
-              id: item.id || ("q" + (i + 1)),
-              text: String(t).trim(),
-              type: item.type || "choix_multiple"
-            });
-          }
-        });
-        if (list.length > 0) return list;
-      }
-    } catch (_) {}
-
-    const rx = /(?:question|intitule|enonce|text)\s*:\s*["'`]([^"'`\n]{4,220})["'`]/gi;
-    let m;
-    let idx = 1;
-    while ((m = rx.exec(rawText)) !== null) {
-      const clean = m[1].trim();
-      if (!list.some((q) => q.text === clean)) {
-        list.push({ id: "q" + idx++, text: clean, type: "choix_multiple" });
-      }
-    }
-    return list;
-  }
-
-  async function loadQuestions(modObj) {
-    if (state.questionsByQuiz[modObj.path] && state.questionsByQuiz[modObj.path].length > 0) {
-      return state.questionsByQuiz[modObj.path];
-    }
-    const urls = [
-      modObj.folder + "/questions.json",
-      modObj.folder + "/quiz.json",
-      modObj.folder + "/questions.js",
-      modObj.folder + "/script.js",
-      modObj.folder + "/app.js",
-      modObj.path
-    ];
-    for (const u of urls) {
-      try {
-        const res = await fetch(u, { cache: "no-store" });
-        if (!res.ok) continue;
-        const txt = await res.text();
-        if (u.endsWith(".html")) {
-          const doc = new DOMParser().parseFromString(txt, "text/html");
-          const nodes = Array.from(
-            doc.querySelectorAll("[data-question], .question-text, .question-item, .quiz-question, fieldset legend")
-          );
-          const qDom = nodes
-            .map((el, i) => {
-              const s = (el.dataset.question || el.textContent || "").trim();
-              if (!s) return null;
-              return { id: "q" + (i + 1), text: s.slice(0, 180), type: el.dataset.type || "choix_multiple" };
-            })
-            .filter(Boolean);
-          if (qDom.length > 0) {
-            state.questionsByQuiz[modObj.path] = qDom;
-            return qDom;
-          }
-        } else {
-          const qExt = extractQuestions(txt);
-          if (qExt.length > 0) {
-            state.questionsByQuiz[modObj.path] = qExt;
-            return qExt;
-          }
-        }
-      } catch (_) {}
-    }
-    const fb = defaultQuestionsFor(modObj.label);
-    state.questionsByQuiz[modObj.path] = fb;
-    return fb;
-  }
-
-  function isLoginShown() {
-    return Array.from(document.querySelectorAll('input[type="password"]')).some(
-      (el) => el.offsetParent !== null
-    );
-  }
-
-  function getAutoEvalTarget() {
-    if (isLoginShown()) return null;
-    const candidates = Array.from(document.querySelectorAll("section, div, form, fieldset, article"));
-    let best = null;
-    let bestScore = 0;
-
-    for (const el of candidates) {
-      if (el.id === "autoEvalQuizPanel" || el.closest("#autoEvalQuizPanel")) continue;
-      if (el.offsetParent === null) continue;
-      const meta = ((el.id || "") + " " + (el.className || "")).toLowerCase();
-      if (/(sidebar|aside|navbar|sidenav|login|auth|modal|param|settings)/i.test(meta)) continue;
-
-      const txt = el.textContent || "";
-      const hasLinks = /liens?\s+des?\s+quiz|[ée]dition\s+des?\s+questions/i.test(txt);
-      const hasEval = /auto[\s-]*[ée]valuation/i.test(txt);
-      if (!hasLinks && !hasEval) continue;
-
-      let score = 0;
-      if (hasLinks) score += 12;
-      if (hasEval) score += 5;
-      if (/activ[ée]/i.test(txt) || /enregistrer/i.test(txt)) score += 3;
-      if (txt.length < 2500) score += 4;
-
-      if (score > bestScore) {
-        best = el;
-        bestScore = score;
-      }
-    }
-    return best;
-  }
-
-  function createPanel() {
-    const div = document.createElement("div");
-    div.id = "autoEvalQuizPanel";
-    div.style.cssText =
-      "display:none;width:100%;box-sizing:border-box;margin:12px 0;padding:14px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;clear:both;";
-
-    div.innerHTML = `
-      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:10px;">
-        <label for="quizTargetSelect" style="font-weight:bold;color:#0f172a;">Quiz à gérer :</label>
-        <select id="quizTargetSelect" style="padding:6px 10px;border:1px solid #94a3b8;border-radius:4px;background:#fff;color:#0f172a;min-width:220px;"></select>
-        <button type="button" id="btnModifierModule1" style="padding:6px 14px;background:#0489B1;color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:bold;">
-          Modifier
-        </button>
-      </div>
-      <div id="quizQuestionsEditorBox" style="display:none;padding-top:10px;border-top:1px dashed #cbd5e1;">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:8px;">
-          <label for="questionListSelect" style="font-weight:bold;color:#0f172a;">Question :</label>
-          <select id="questionListSelect" style="padding:6px 10px;border:1px solid #94a3b8;border-radius:4px;background:#fff;color:#0f172a;min-width:280px;max-width:100%;"></select>
-          <label for="questionTypeSelect" style="font-weight:bold;color:#0f172a;">Type de question :</label>
-          <select id="questionTypeSelect" style="padding:6px 10px;border:1px solid #94a3b8;border-radius:4px;background:#fff;color:#0f172a;"></select>
-        </div>
-        <div style="margin-bottom:10px;">
-          <input type="text" id="questionTextInput" placeholder="Texte de la question sélectionnée..." style="width:100%;box-sizing:border-box;padding:7px 10px;border:1px solid #94a3b8;border-radius:4px;background:#fff;color:#0f172a;" />
-        </div>
-        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
-          <button type="button" id="btnApplyExportQuiz" style="padding:6px 14px;background:#0f766e;color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:bold;">
-            Appliquer &amp; Exporter
-          </button>
-          <span id="quizEditorStatus" style="font-size:12px;color:#334155;"></span>
-        </div>
-      </div>
-    `;
-
-    const quizSel = div.querySelector("#quizTargetSelect");
-    QUIZ_MODULES.forEach((m) => {
-      const opt = document.createElement("option");
-      opt.value = m.path;
-      opt.textContent = m.label;
-      quizSel.appendChild(opt);
-    });
-
-    const typeSel = div.querySelector("#questionTypeSelect");
-    QUESTION_TYPES.forEach((t) => {
-      const opt = document.createElement("option");
-      opt.value = t.value;
-      opt.textContent = t.label;
-      typeSel.appendChild(opt);
-    });
-
-    return div;
-  }
-
-  async function fillQuestions(panel, openEditor) {
-    const quizSel = panel.querySelector("#quizTargetSelect");
-    const qSel = panel.querySelector("#questionListSelect");
-    const typeSel = panel.querySelector("#questionTypeSelect");
-    const txtInp = panel.querySelector("#questionTextInput");
-    const box = panel.querySelector("#quizQuestionsEditorBox");
-    const status = panel.querySelector("#quizEditorStatus");
-
-    const modObj = QUIZ_MODULES.find((m) => m.path === quizSel.value) || QUIZ_MODULES[0];
-    state.selectedPath = modObj.path;
-    state.selectedLabel = modObj.label;
-    window.activeQuizFile = modObj.path;
-
-    const list = await loadQuestions(modObj);
-    qSel.innerHTML = "";
-    list.forEach((q, i) => {
-      const opt = document.createElement("option");
-      opt.value = q.id;
-      opt.textContent = `${i + 1}. ${q.text}`;
-      qSel.appendChild(opt);
-    });
-
-    if (list.length > 0) {
-      qSel.value = list[0].id;
-      typeSel.value = list[0].type || "choix_multiple";
-      txtInp.value = list[0].text;
-    }
-    if (openEditor) box.style.display = "block";
-    if (status) status.textContent = `${list.length} question(s) chargée(s) pour ${modObj.label}.`;
-  }
-
-  function wirePanel(panel) {
-    if (panel.dataset.wired) return;
-    panel.dataset.wired = "1";
-
-    const quizSel = panel.querySelector("#quizTargetSelect");
-    const btnMod = panel.querySelector("#btnModifierModule1");
-    const qSel = panel.querySelector("#questionListSelect");
-    const typeSel = panel.querySelector("#questionTypeSelect");
-    const txtInp = panel.querySelector("#questionTextInput");
-    const btnExport = panel.querySelector("#btnApplyExportQuiz");
-    const status = panel.querySelector("#quizEditorStatus");
-
-    quizSel.addEventListener("change", () => fillQuestions(panel, true));
-    btnMod.addEventListener("click", () => fillQuestions(panel, true));
-
-    qSel.addEventListener("change", () => {
-      const list = state.questionsByQuiz[state.selectedPath] || [];
-      const q = list.find((item) => item.id === qSel.value);
-      if (q) {
-        typeSel.value = q.type || "choix_multiple";
-        txtInp.value = q.text;
-      }
-    });
-
-    typeSel.addEventListener("change", () => {
-      const list = state.questionsByQuiz[state.selectedPath] || [];
-      const q = list.find((item) => item.id === qSel.value);
-      if (q) q.type = typeSel.value;
-    });
-
-    txtInp.addEventListener("input", () => {
-      const list = state.questionsByQuiz[state.selectedPath] || [];
-      const q = list.find((item) => item.id === qSel.value);
-      if (q) {
-        q.text = txtInp.value;
-        const opt = qSel.options[qSel.selectedIndex];
-        if (opt) opt.textContent = `${qSel.selectedIndex + 1}. ${txtInp.value}`;
-      }
-    });
-
-    btnExport.addEventListener("click", () => {
-      const list = state.questionsByQuiz[state.selectedPath] || [];
-      const q = list.find((item) => item.id === qSel.value);
-      if (q) {
-        q.text = txtInp.value;
-        q.type = typeSel.value;
-      }
-
-      window.updatedQuizQuestions = {
-        module: state.selectedLabel,
-        path: state.selectedPath,
-        questions: list
-      };
-      document.dispatchEvent(new CustomEvent("quizQuestionsApplied", { detail: window.updatedQuizQuestions }));
-
-      const blob = new Blob([JSON.stringify(window.updatedQuizQuestions, null, 2)], {
-        type: "application/json;charset=utf-8"
-      });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `quiz_${state.selectedLabel.toLowerCase().replace(/[^a-z0-9]+/gi, "_")}.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-
-      if (status) status.textContent = `Appliqué sur ${state.selectedLabel} puis exporté en JSON.`;
-    });
-  }
-
-  function refreshPanel() {
-    document.querySelectorAll("#quizModuleSelectorBar").forEach((el) => el.remove());
-
-    let panel = document.getElementById("autoEvalQuizPanel");
-    if (!panel) panel = createPanel();
-    wirePanel(panel);
-
-    const target = getAutoEvalTarget();
-    if (!target) {
-      panel.style.display = "none";
-      return;
-    }
-    if (panel.parentNode !== target) target.appendChild(panel);
-    panel.style.display = "block";
-  }
-
-  document.addEventListener("DOMContentLoaded", refreshPanel);
-  window.addEventListener("load", refreshPanel);
-  window.addEventListener("hashchange", refreshPanel);
-  document.addEventListener("click", (e) => {
-    if (e.target && e.target.closest && e.target.closest("#autoEvalQuizPanel")) return;
-    setTimeout(refreshPanel, 150);
-  });
-})();
