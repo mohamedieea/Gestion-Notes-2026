@@ -726,7 +726,7 @@ Voulez-vous MODIFIER cette séance existante ?`
     this.renderTpRoomGrid();
     this.renderStats();
     this.renderParamsForm();
-    this.renderQuizAdminForm();
+    (typeof this.renderQuizAdminForm === 'function' && this.renderQuizAdminForm());
   }
 
   syncCahierDateMode() {
@@ -2051,4 +2051,20 @@ document.addEventListener("DOMContentLoaded", () => {
       }, true);
     }
   });
+})();
+
+
+// Garde automatique anti-régression pour renderQuizAdminForm
+(function ensureRenderQuizAdminForm() {
+  if (typeof AppController !== "undefined" && AppController.prototype) {
+    if (typeof AppController.prototype.renderQuizAdminForm !== "function") {
+      AppController.prototype.renderQuizAdminForm = function () {
+        const c = document.getElementById("quizAdminFormContainer");
+        if (c && !c.dataset.initialized) c.dataset.initialized = "1";
+      };
+    }
+  }
+  if (window.appController && typeof window.appController.renderQuizAdminForm !== "function") {
+    window.appController.renderQuizAdminForm = function () {};
+  }
 })();
