@@ -44,194 +44,120 @@ def construire_bloc_quiz_admin() -> str:
 
   function cloneQuestions(list) {
     return (list || []).map((q, idx) => ({
-      ...q,
       id: q.id || `q${idx + 1}`,
       text: String(q.text ?? ""),
       type: q.type || "choix_multiple",
-      raw: q.raw !== undefined ? JSON.parse(JSON.stringify(q.raw)) : undefined
+      options: Array.isArray(q.options) ? [...q.options] : [],
+      source: q.source || selectedPath
     }));
   }
 
   function fallbackQuestions(label) {
     return [
-      { id: "q1", text: `${label} - Question 1`, type: "choix_multiple", raw: { source: "fallback" } },
-      { id: "q2", text: `${label} - Question 2`, type: "cliquer_glisser", raw: { source: "fallback" } },
-      { id: "q3", text: `${label} - Question 3`, type: "table_correspondance", raw: { source: "fallback" } }
+      { id: "q1", text: `${label} - Question 1`, type: "choix_multiple", options: [], source: "fallback" },
+      { id: "q2", text: `${label} - Question 2`, type: "cliquer_glisser", options: [], source: "fallback" },
+      { id: "q3", text: `${label} - Question 3`, type: "table_correspondance", options: [], source: "fallback" }
     ];
   }
 
-  function normalizeQuestionItem(item, idx, sourceUrl) {
-    if (typeof item === "string") {
-      return {
-        id: `q${idx + 1}`,
-        text: item.trim(),
-        type: "choix_multiple",
-        raw: { source: sourceUrl, value: item }
-      };
-    }
-    if (!item || typeof item !== "object") return null;
-
-    const textCandidate =
-      item.question ??
-      item.text ??
-      item.intitule ??
-      item.enonce ??
-      item.title ??
-      item.label ??
-      item.q ??
-      "";
-
-    const cleanText = String(textCandidate).trim();
-    if (!cleanText) return null;
-
-    return {
-      ...item,
-      id: String(item.id ?? `q${idx + 1}`),
-      text: cleanText,
-      type: String(item.type ?? item.kind ?? "choix_multiple"),
-      raw: item
-    };
+  function detectTypeFromEl(el, text) {
+    const attrType = (el.dataset && (el.dataset.type || el.dataset.questionType)) || "";
+    if (attrType) return attrType;
+    const low = `${el.className || ""} ${text || ""}`.toLowerCase();
+    if (low.includes("drag") || low.includes("glisser") || low.includes("drop")) return "cliquer_glisser";
+    if (low.includes("table") || low.includes("correspond") || el.querySelector("table")) return "table_correspondance";
+    return "choix_multiple";
   }
 
-  function extractArrayFromJsonLike(raw) {
-    const trimmed = raw.trim();
-    const withoutExport = trimmed
-      .replace(/^\s*(?:export\s+)?(?:const|let|var)\s+[a-zA-Z0-9_$]+\s*=\s*/, "")
-      .replace(/;\s*$/, "");
-
-    const parsed = JSON.parse(withoutExport);
-    if (Array.isArray(parsed)) return parsed;
-    if (parsed && typeof parsed === "object") {
-      for (const key of ["questions", "quiz", "items", "data", "exercices"]) {
-        if (Array.isArray(parsed[key])) return parsed[key];
-      }
-    }
-    return [];
-  }
-
-  function parseQuestionsText(raw, sourceUrl) {
-    const out = [];
-
-    try {
-      const arr = extractArrayFromJsonLike(raw);
-      arr.forEach((item, idx) => {
-        const norm = normalizeQuestionItem(item, idx, sourceUrl);
-        if (norm) out.push(norm);
-      });
-      if (out.length > 0) return out;
-    } catch (_) {}
-
-    const objBlockRx = /\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}/g;
-    let objMatch;
-    let idx = 0;
-    while ((objMatch = objBlockRx.exec(raw)) !== null) {
-      const block = objMatch[0];
-      const qFieldMatch = block.match(
-        /(?:question|text|intitule|enonce|title|q)\s*:\s*["'`]([^"'`\\r\\n]+)["'`]/i
-      );
-      if (qFieldMatch) {
-        const typeMatch = block.match(/(?:type|kind)\s*:\s*["'`]([^"'`\\r\\n]+)["'`]/i);
-        const idMatch = block.match(/\bid\s*:\s*["'`]?([^"'`,\s}]+)["'`]?/i);
-        const textVal = qFieldMatch[1].trim();
-        if (textVal && !out.some((existing) => existing.text === textVal)) {
-          out.push({
-            id: idMatch ? idMatch[1] : `q${++idx}`,
-            text: textVal,
-            type: typeMatch ? typeMatch[1] : "choix_multiple",
-            rawBlock: block,
-            source: sourceUrl
-          });
-        }
-      }
-    }
-    if (out.length > 0) return out;
-
-    const lineRx = /(?:question|intitule|enonce|text)\s*:\s*["'`]([^"'`\\r\\n]{3,300})["'`]/gi;
-    let m;
-    let i = 1;
-    while ((m = lineRx.exec(raw)) !== null) {
-      const clean = m[1].trim();
-      if (!out.some((q) => q.text === clean)) {
-        out.push({ id: `q${i++}`, text: clean, type: "choix_multiple", source: sourceUrl });
-      }
-    }
-    return out;
-  }
-
-  function parseQuestionsHtml(htmlText, sourceUrl) {
+  function parseQuestionsFromHtmlPage(htmlText, sourceUrl) {
     const doc = new DOMParser().parseFromString(htmlText, "text/html");
-    const selectors = [
+    const list = [];
+    const seen = new Set();
+
+    function addQuestion(rawText, el, optionsList) {
+      const cleaned = String(rawText || "").replace(/\s+/g, " ").trim();
+      if (!cleaned || cleaned.length < 3 || seen.has(cleaned)) return;
+      seen.add(cleaned);
+      list.push({
+        id: (el && el.id) ? el.id : `q${list.length + 1}`,
+        text: cleaned,
+        type: el ? detectTypeFromEl(el, cleaned) : "choix_multiple",
+        options: Array.isArray(optionsList) ? optionsList : [],
+        source: sourceUrl
+      });
+    }
+
+    const blockSelectors = [
       "[data-question]",
       ".question-card",
       ".question-box",
       ".question-item",
       ".quiz-question",
-      ".question-text",
+      ".question-block",
       ".question",
       "fieldset"
     ];
 
-    const seen = new Set();
-    const list = [];
-
-    for (const sel of selectors) {
-      const nodes = Array.from(doc.querySelectorAll(sel));
-      for (const el of nodes) {
-        const headingEl = el.querySelector("legend, h2, h3, h4, .question-title, .question-text, .enonce");
-        const rawText = (el.dataset.question || (headingEl ? headingEl.textContent : el.textContent) || "")
-          .replace(/\s+/g, " ")
-          .trim();
-        if (!rawText || rawText.length < 3 || seen.has(rawText)) continue;
-        seen.add(rawText);
-
-        const options = Array.from(el.querySelectorAll("label, li, .option, .choice"))
-          .map((optEl) => optEl.textContent.replace(/\s+/g, " ").trim())
+    for (const sel of blockSelectors) {
+      const blocks = Array.from(doc.querySelectorAll(sel));
+      for (const blk of blocks) {
+        const titleNode = blk.querySelector(
+          "legend, .question-title, .question-text, .question-enonce, .enonce, h2, h3, h4, p"
+        );
+        const textVal =
+          (blk.dataset && blk.dataset.question) ||
+          (titleNode ? titleNode.textContent : blk.textContent);
+        const opts = Array.from(blk.querySelectorAll("label, li, .option, .choice, .choix"))
+          .map((o) => o.textContent.replace(/\s+/g, " ").trim())
           .filter(Boolean);
-
-        list.push({
-          id: el.id || `q${list.length + 1}`,
-          text: rawText,
-          type: el.dataset.type || "choix_multiple",
-          options,
-          source: sourceUrl
-        });
+        addQuestion(textVal, blk, opts);
       }
-      if (list.length > 0) break;
+      if (list.length > 0) return list;
+    }
+
+    const inlineNodes = Array.from(
+      doc.querySelectorAll("h1, h2, h3, h4, p, li, label, .titre-question, .q-text")
+    );
+    for (const node of inlineNodes) {
+      const txt = node.textContent.replace(/\s+/g, " ").trim();
+      if (txt.includes("?") || /^\s*(?:q(?:uestion)?\s*\d+|ex(?:ercice)?\s*\d+|\d+[\).\s:-])/i.test(txt)) {
+        addQuestion(txt, node, []);
+      }
+    }
+
+    if (list.length === 0) {
+      Array.from(doc.querySelectorAll("h1, h2, h3, p")).forEach((node) => {
+        const txt = node.textContent.replace(/\s+/g, " ").trim();
+        if (txt.length >= 6 && txt.length <= 240) {
+          addQuestion(txt, node, []);
+        }
+      });
     }
 
     return list;
   }
 
-  async function fetchModuleQuestions(mod, forceReload) {
-    if (!forceReload && cacheQuestions[mod.path] && cacheQuestions[mod.path].length > 0) {
+  async function fetchQuestionsDirectFromHtml(mod) {
+    if (cacheQuestions[mod.path] && cacheQuestions[mod.path].length > 0) {
       return cacheQuestions[mod.path];
     }
 
-    const candidates = [
-      `${mod.folder}/questions.json`,
-      `${mod.folder}/quiz.json`,
-      `${mod.folder}/data.json`,
-      `${mod.folder}/questions.js`,
-      `${mod.folder}/quiz.js`,
-      `${mod.folder}/script.js`,
-      `${mod.folder}/app.js`,
-      mod.path
+    const htmlUrls = [
+      mod.path,
+      `${mod.folder}/index.html`,
+      `./${mod.path}`
     ];
 
-    for (const url of candidates) {
+    for (const url of htmlUrls) {
       try {
         const res = await fetch(url, { cache: "no-store" });
         if (!res.ok) continue;
-        const txt = await res.text();
-        if (!txt || !txt.trim()) continue;
-
-        const parsed = url.endsWith(".html")
-          ? parseQuestionsHtml(txt, url)
-          : parseQuestionsText(txt, url);
-
-        if (parsed.length > 0) {
-          cacheQuestions[mod.path] = parsed;
-          return parsed;
+        const htmlText = await res.text();
+        if (!htmlText || !htmlText.trim()) continue;
+        const extracted = parseQuestionsFromHtmlPage(htmlText, url);
+        if (extracted.length > 0) {
+          cacheQuestions[mod.path] = extracted;
+          return extracted;
         }
       } catch (_) {}
     }
@@ -248,17 +174,11 @@ def construire_bloc_quiz_admin() -> str:
     if (!qSel || !typeSel || !txtInp) return null;
 
     const list = cacheQuestions[selectedPath] || [];
-    const targetId = qSel.value;
-    const found = list.find((q) => String(q.id) === String(targetId));
+    const found = list.find((q) => String(q.id) === String(qSel.value));
     if (!found) return null;
 
     found.text = txtInp.value;
     found.type = typeSel.value;
-    if (found.raw && typeof found.raw === "object") {
-      found.raw.question = found.text;
-      found.raw.text = found.text;
-      found.raw.type = found.type;
-    }
 
     const opt = qSel.options[qSel.selectedIndex];
     if (opt) {
@@ -338,7 +258,7 @@ def construire_bloc_quiz_admin() -> str:
       window.activeQuizFile = mod.path;
       if (lienInput) lienInput.value = mod.path;
 
-      const list = await fetchModuleQuestions(mod, false);
+      const list = await fetchQuestionsDirectFromHtml(mod);
       const qSel = box.querySelector("#questionListSelect");
       const txtInp = box.querySelector("#questionTextInput");
       const editorPanel = box.querySelector("#quizQuestionsEditorBox");
@@ -362,9 +282,9 @@ def construire_bloc_quiz_admin() -> str:
       }
 
       if (openEditor) editorPanel.style.display = "block";
-      const srcLabel = list[0] && list[0].source ? ` (${list[0].source})` : "";
+      const srcInfo = list[0] && list[0].source ? ` depuis ${list[0].source}` : "";
       if (statusEl) {
-        statusEl.textContent = `${list.length} question(s) chargée(s) — ${mod.label}${srcLabel}.`;
+        statusEl.textContent = `${list.length} question(s) chargée(s) — ${mod.label}${srcInfo}.`;
       }
     }
 
@@ -435,7 +355,7 @@ def construire_bloc_quiz_admin() -> str:
       const statusEl = box.querySelector("#quizEditorStatus");
       if (statusEl) {
         const qLabel = editedItem ? `"${editedItem.text.slice(0, 45)}"` : selectedLabel;
-        statusEl.textContent = `Modifications appliquées (${qLabel}) et JSON exporté (${currentList.length} question(s)).`;
+        statusEl.textContent = `Appliqué (${qLabel}) et exporté (${currentList.length} question(s)).`;
       }
     });
 
