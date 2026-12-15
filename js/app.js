@@ -2068,3 +2068,97 @@ document.addEventListener("DOMContentLoaded", () => {
     window.appController.renderQuizAdminForm = function () {};
   }
 })();
+
+
+// --- Synchronisation sélecteur Module 1 / Module 2 / Système / Word / Excel ---
+(function initQuizTargetSelector() {
+  const DEFAULT_TARGETS = [
+    { label: "data/page0.xml", path: "www/Module1/data/page0.xml" },
+    { label: "data/page1.xml", path: "www/Module1/data/page1.xml" },
+    { label: "data/page10.xml", path: "www/Module1/data/page10.xml" },
+    { label: "data/page11.xml", path: "www/Module1/data/page11.xml" },
+    { label: "data/page12.xml", path: "www/Module1/data/page12.xml" },
+    { label: "data/page13.xml", path: "www/Module1/data/page13.xml" },
+    { label: "data/page14.xml", path: "www/Module1/data/page14.xml" },
+    { label: "data/page15.xml", path: "www/Module1/data/page15.xml" },
+    { label: "data/page16.xml", path: "www/Module1/data/page16.xml" },
+    { label: "data/page17.xml", path: "www/Module1/data/page17.xml" },
+    { label: "data/page18.xml", path: "www/Module1/data/page18.xml" },
+    { label: "data/page19.xml", path: "www/Module1/data/page19.xml" },
+    { label: "data/page2.xml", path: "www/Module1/data/page2.xml" },
+    { label: "data/page20.xml", path: "www/Module1/data/page20.xml" },
+    { label: "data/page21.xml", path: "www/Module1/data/page21.xml" },
+    { label: "data/page22.xml", path: "www/Module1/data/page22.xml" },
+    { label: "data/page23.xml", path: "www/Module1/data/page23.xml" },
+    { label: "data/page24.xml", path: "www/Module1/data/page24.xml" },
+    { label: "data/page25.xml", path: "www/Module1/data/page25.xml" },
+    { label: "data/page26.xml", path: "www/Module1/data/page26.xml" },
+    { label: "data/page27.xml", path: "www/Module1/data/page27.xml" },
+    { label: "data/page28.xml", path: "www/Module1/data/page28.xml" },
+    { label: "data/page3.xml", path: "www/Module1/data/page3.xml" },
+    { label: "data/page4.xml", path: "www/Module1/data/page4.xml" },
+    { label: "data/page5.xml", path: "www/Module1/data/page5.xml" },
+    { label: "Module 1", path: "www/Module1/page.js" },
+    { label: "Module 2", path: "www/Module2/page.js" },
+    { label: "Système d'exploitation (Module 2)", path: "www/Module2/systeme_ex/page.js" },
+    { label: "Traitement de texte / Word (Module 2)", path: "www/Module2/Word/page.js" },
+    { label: "Tableur / Excel (Module 2)", path: "www/Module2/Excel/page.js" }
+  ];
+
+  function populateSelect() {
+    const sel = document.getElementById("quizTargetSelect");
+    if (!sel) return;
+
+    const existingValues = new Set(Array.from(sel.options).map((o) => o.value));
+    DEFAULT_TARGETS.forEach((item) => {
+      if (!existingValues.has(item.path)) {
+        const opt = document.createElement("option");
+        opt.value = item.path;
+        opt.textContent = item.label;
+        sel.appendChild(opt);
+        existingValues.add(item.path);
+      }
+    });
+
+    if (!sel.value && sel.options.length > 0) {
+      sel.selectedIndex = 0;
+      window.activeQuizFile = sel.value;
+    }
+  }
+
+  function bindSelectorEvents() {
+    const sel = document.getElementById("quizTargetSelect");
+    const btnMod = document.getElementById("btnModifierModule1");
+
+    if (sel) {
+      sel.addEventListener("change", () => {
+        window.activeQuizFile = sel.value;
+        if (window.appController && typeof window.appController.setActiveQuizFile === "function") {
+          window.appController.setActiveQuizFile(sel.value);
+        }
+      });
+    }
+
+    if (btnMod) {
+      btnMod.addEventListener("click", (e) => {
+        e.preventDefault();
+        const chosenPath = (sel && sel.value) || window.activeQuizFile || "www/Module1/page.js";
+        const chosenLabel = (sel && sel.options[sel.selectedIndex]) ? sel.options[sel.selectedIndex].text : "Module 1";
+        window.activeQuizFile = chosenPath;
+
+        if (typeof window.openFullQuizEditor === "function") {
+          window.openFullQuizEditor(chosenLabel, chosenPath);
+        } else if (window.appController && typeof window.appController.openQuizEditor === "function") {
+          window.appController.openQuizEditor(chosenLabel, chosenPath);
+        } else {
+          alert("Cible sélectionnée : " + chosenLabel + " (" + chosenPath + ")");
+        }
+      });
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    populateSelect();
+    bindSelectorEvents();
+  });
+})();
