@@ -2171,6 +2171,7 @@ document.addEventListener("DOMContentLoaded", () => {
 // --- Placement dans "Liens des Quiz & Édition des Questions" / auto-évaluation ---
 // --- Gestionnaire Auto-évaluation : sélecteur 4 quiz + liste questions + types + export ---
 // --- Gestionnaire STRICT Auto-évaluation (s'affiche UNIQUEMENT au clic sur Auto-évaluation) ---
+// --- Gestionnaire STRICT Auto-évaluation (s'affiche UNIQUEMENT au clic sur Auto-évaluation) ---
 (function initStrictAutoEvalManager() {
   const QUIZ_MODULES = [
     { label: "Module 1", path: "www/Module1/index.html", folder: "www/Module1" },
