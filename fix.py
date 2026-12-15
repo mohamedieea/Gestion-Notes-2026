@@ -29,10 +29,10 @@ def backup_file(path: Path) -> None:
         shutil.copy2(path, bak)
 
 
-def construire_js_debloque() -> str:
+def construire_js_final() -> str:
     return """
-// --- Gestionnaire Auto-évaluation non bloquant ---
-(function initSafeAutoEvalManager() {
+// --- Gestionnaire Auto-évaluation final (non bloquant) ---
+(function initFinalAutoEvalManager() {
   const QUIZ_MODULES = [
     { label: "Module 1", path: "www/Module1/index.html", folder: "www/Module1" },
     { label: "Système d'exploitation", path: "www/Module2/systeme_ex/index.html", folder: "www/Module2/systeme_ex" },
@@ -49,7 +49,8 @@ def construire_js_debloque() -> str:
   const state = {
     selectedPath: QUIZ_MODULES[0].path,
     selectedLabel: QUIZ_MODULES[0].label,
-    questionsByQuiz: {}
+    questionsByQuiz: {},
+    syncTimer: null
   };
 
   function defaultQuestionsFor(label) {
@@ -164,7 +165,9 @@ def construire_js_debloque() -> str:
       if (el.offsetParent === null) continue;
 
       const clsId = ((el.id || "") + " " + (el.className || "")).toLowerCase();
-      if (/(sidebar|aside|navbar|sidenav|login|auth|modal-backdrop)/i.test(clsId)) continue;
+      if (/(sidebar|aside|navbar|sidenav|login|auth|modal-backdrop|settings|param)/i.test(clsId)) {
+        continue;
+      }
 
       const txt = el.textContent || "";
       const hasQuizLinks = /liens?\\s+des?\\s+quiz|[ée]dition\\s+des?\\s+questions/i.test(txt);
@@ -278,8 +281,8 @@ def construire_js_debloque() -> str:
   }
 
   function bindEvents(panel) {
-    if (panel.dataset.boundSafe) return;
-    panel.dataset.boundSafe = "1";
+    if (panel.dataset.boundFinal) return;
+    panel.dataset.boundFinal = "1";
 
     const quizSel = panel.querySelector("#quizTargetSelect");
     const btnMod = panel.querySelector("#btnModifierModule1");
@@ -374,16 +377,22 @@ def construire_js_debloque() -> str:
     panel.style.display = "block";
   }
 
-  window.addEventListener("load", syncAutoEvalPanel);
-  window.addEventListener("hashchange", syncAutoEvalPanel);
-  document.addEventListener("click", () => {
-    requestAnimationFrame(syncAutoEvalPanel);
+  function scheduleSync() {
+    if (state.syncTimer) clearTimeout(state.syncTimer);
+    state.syncTimer = setTimeout(syncAutoEvalPanel, 120);
+  }
+
+  window.addEventListener("load", scheduleSync);
+  window.addEventListener("hashchange", scheduleSync);
+  document.addEventListener("click", (e) => {
+    if (e.target && e.target.closest && e.target.closest("#autoEvalQuizPanel")) return;
+    scheduleSync();
   });
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", syncAutoEvalPanel);
+    document.addEventListener("DOMContentLoaded", scheduleSync);
   } else {
-    syncAutoEvalPanel();
+    scheduleSync();
   }
 })();
 """
@@ -410,10 +419,10 @@ def patch_app_js(js_path: Path | None) -> None:
         return
     backup_file(js_path)
     content = js_path.read_text(encoding="utf-8", errors="replace")
-    js_block = construire_js_debloque().strip()
+    js_block = construire_js_final().strip()
 
     pat_old = re.compile(
-        r'(?:// --- [^\n]*(?:initQuizTargetSelector|initAutoEvalQuizManager|initStrictAutoEvalManager|initLightAutoEvalManager|initSafeAutoEvalManager)[^\n]*\n)?\(function\s+(?:initQuizTargetSelector|initAutoEvalQuizManager|initStrictAutoEvalManager|initLightAutoEvalManager|initSafeAutoEvalManager)\s*\(\)\s*\{[\s\S]*?\}\)\(\);',
+        r'(?:// --- [^\n]*(?:initQuizTargetSelector|initAutoEvalQuizManager|initStrictAutoEvalManager|initLightAutoEvalManager|initSafeAutoEvalManager|initFinalAutoEvalManager)[^\n]*\n)?\(function\s+(?:initQuizTargetSelector|initAutoEvalQuizManager|initStrictAutoEvalManager|initLightAutoEvalManager|initSafeAutoEvalManager|initFinalAutoEvalManager)\s*\(\)\s*\{[\s\S]*?\}\)\(\);',
         re.MULTILINE,
     )
     if pat_old.search(content):

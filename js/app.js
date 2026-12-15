@@ -2175,7 +2175,10 @@ document.addEventListener("DOMContentLoaded", () => {
 // --- Gestionnaire STRICT Auto-évaluation (s'affiche UNIQUEMENT au clic sur Auto-évaluation) ---
 // --- Gestionnaire Auto-évaluation non bloquant ---
 // --- Gestionnaire Auto-évaluation non bloquant ---
-(function initSafeAutoEvalManager() {
+// --- Gestionnaire Auto-évaluation final (non bloquant) ---
+// --- Gestionnaire Auto-évaluation final (non bloquant) ---
+// --- Gestionnaire Auto-évaluation final (non bloquant) ---
+(function initFinalAutoEvalManager() {
   const QUIZ_MODULES = [
     { label: "Module 1", path: "www/Module1/index.html", folder: "www/Module1" },
     { label: "Système d'exploitation", path: "www/Module2/systeme_ex/index.html", folder: "www/Module2/systeme_ex" },
@@ -2192,7 +2195,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const state = {
     selectedPath: QUIZ_MODULES[0].path,
     selectedLabel: QUIZ_MODULES[0].label,
-    questionsByQuiz: {}
+    questionsByQuiz: {},
+    syncTimer: null
   };
 
   function defaultQuestionsFor(label) {
@@ -2307,7 +2311,9 @@ document.addEventListener("DOMContentLoaded", () => {
       if (el.offsetParent === null) continue;
 
       const clsId = ((el.id || "") + " " + (el.className || "")).toLowerCase();
-      if (/(sidebar|aside|navbar|sidenav|login|auth|modal-backdrop)/i.test(clsId)) continue;
+      if (/(sidebar|aside|navbar|sidenav|login|auth|modal-backdrop|settings|param)/i.test(clsId)) {
+        continue;
+      }
 
       const txt = el.textContent || "";
       const hasQuizLinks = /liens?\s+des?\s+quiz|[ée]dition\s+des?\s+questions/i.test(txt);
@@ -2421,8 +2427,8 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function bindEvents(panel) {
-    if (panel.dataset.boundSafe) return;
-    panel.dataset.boundSafe = "1";
+    if (panel.dataset.boundFinal) return;
+    panel.dataset.boundFinal = "1";
 
     const quizSel = panel.querySelector("#quizTargetSelect");
     const btnMod = panel.querySelector("#btnModifierModule1");
@@ -2517,15 +2523,21 @@ document.addEventListener("DOMContentLoaded", () => {
     panel.style.display = "block";
   }
 
-  window.addEventListener("load", syncAutoEvalPanel);
-  window.addEventListener("hashchange", syncAutoEvalPanel);
-  document.addEventListener("click", () => {
-    requestAnimationFrame(syncAutoEvalPanel);
+  function scheduleSync() {
+    if (state.syncTimer) clearTimeout(state.syncTimer);
+    state.syncTimer = setTimeout(syncAutoEvalPanel, 120);
+  }
+
+  window.addEventListener("load", scheduleSync);
+  window.addEventListener("hashchange", scheduleSync);
+  document.addEventListener("click", (e) => {
+    if (e.target && e.target.closest && e.target.closest("#autoEvalQuizPanel")) return;
+    scheduleSync();
   });
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", syncAutoEvalPanel);
+    document.addEventListener("DOMContentLoaded", scheduleSync);
   } else {
-    syncAutoEvalPanel();
+    scheduleSync();
   }
 })();
