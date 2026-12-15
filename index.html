@@ -19,6 +19,21 @@
       <a href="eleve.html" style="display:inline-block; padding:9px 18px; border-radius:6px; background:#10b981; color:#fff; text-decoration:none; font-weight:bold;">
         🎓 Espace Élève (Auto-évaluation / Quiz)
       </a>
+<!-- Sélecteur Index Quiz + Bouton Modifier -->
+<div id="quizIndexSelectorBar" style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;padding:6px 10px;background:#f0f4f8;border:1px solid #cbd5e1;border-radius:6px;">
+  <label for="quizIndexSelect" style="font-weight:bold;font-size:13px;">Quiz :</label>
+  <select id="quizIndexSelect" style="padding:5px 10px;border-radius:4px;border:1px solid #94a3b8;background:#fff;font-weight:500;">
+    <option value="www/index.html" data-pagejs="www/page.js">www</option>
+    <option value="www/Module1/index.html" data-pagejs="www/Module1/javascript/page.js">Module 1</option>
+    <option value="www/Module2/Excel/index.html" data-pagejs="www/Module2/Excel/javascript/page.js">Tableur</option>
+    <option value="www/Module2/systeme_ex/index.html" data-pagejs="www/Module2/systeme_ex/javascript/page.js">Système d'exploitation</option>
+    <option value="www/Module2/Word/index.html" data-pagejs="www/Module2/Word/javascript/page.js">Traitement de texte</option>
+  </select>
+  <button type="button" id="btnModifierQuizIndex" class="btn btn-modifier-quiz" style="padding:6px 14px;background:#0489B1;color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:bold;">
+    Modifier
+  </button>
+</div>
+
     </div>
   </div>
 
@@ -787,22 +802,7 @@
 
             <div style="grid-column: 1 / -1; display:flex; gap:10px; align-items:center; margin-top:8px;">
               <button type="submit" class="btn-primary">💾 Enregistrer et synchroniser (Cloud + Local)</button>
-<!-- Sélecteur de module/quiz + bouton Modifier (Module 1) -->
-<div id="quizModuleSelectorBar" class="quiz-module-bar" style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;padding:6px 10px;background:#f0f4f8;border:1px solid #cbd5e1;border-radius:6px;">
-  <label for="quizTargetSelect" style="font-weight:bold;font-size:13px;">Cible Quiz :</label>
-  <select id="quizTargetSelect" style="padding:5px 8px;border-radius:4px;border:1px solid #94a3b8;background:#fff;">
-    <option value="www/Module1/page.js">Module 1</option>
-    <option value="www/Module2/page.js">Module 2</option>
-    <option value="www/Module2/systeme_ex/page.js">Système d'exploitation (Module 2)</option>
-    <option value="www/Module2/Word/page.js">Traitement de texte / Word (Module 2)</option>
-    <option value="www/Module2/Excel/page.js">Tableur / Excel (Module 2)</option>
-  </select>
-  <button type="button" id="btnModifierModule1" class="btn btn-modifier-m1" style="padding:5px 12px;background:#0489B1;color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:bold;">
-    Modifier
-  </button>
-</div>
-
-              <a href="eleve.html" target="_blank" class="btn-outline" style="text-decoration:none;">👁️ Aperçu page Élève</a>
+<a href="eleve.html" target="_blank" class="btn-outline" style="text-decoration:none;">👁️ Aperçu page Élève</a>
             </div>
           </form>
         </div>

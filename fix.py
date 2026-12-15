@@ -1,3 +1,4 @@
+import json
 import re
 import shutil
 from pathlib import Path
@@ -7,143 +8,16 @@ from pathlib import Path
 # ==============================================================================
 PROJECT_DIR = Path(r"C:\Users\mohamed\Documents\GitHub\Gestion-Notes-2026")
 INDEX_HTML = PROJECT_DIR / "index.html"
-APP_JS = PROJECT_DIR / "js" / "app.js"
 WWW_DIR = PROJECT_DIR / "www"
 
-# ==============================================================================
-# 2. Bloc HTML : sélecteur de module/quiz + bouton Modifier (Module 1)
-# ==============================================================================
-CONTROLS_HTML = """
-<!-- Sélecteur de module/quiz + bouton Modifier (Module 1) -->
-<div id="quizModuleSelectorBar" class="quiz-module-bar" style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;padding:6px 10px;background:#f0f4f8;border:1px solid #cbd5e1;border-radius:6px;">
-  <label for="quizTargetSelect" style="font-weight:bold;font-size:13px;">Cible Quiz :</label>
-  <select id="quizTargetSelect" style="padding:5px 8px;border-radius:4px;border:1px solid #94a3b8;background:#fff;">
-    <option value="www/Module1/page.js">Module 1</option>
-    <option value="www/Module2/page.js">Module 2</option>
-    <option value="www/Module2/systeme_ex/page.js">Système d'exploitation (Module 2)</option>
-    <option value="www/Module2/Word/page.js">Traitement de texte / Word (Module 2)</option>
-    <option value="www/Module2/Excel/page.js">Tableur / Excel (Module 2)</option>
-  </select>
-  <button type="button" id="btnModifierModule1" class="btn btn-modifier-m1" style="padding:5px 12px;background:#0489B1;color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:bold;">
-    Modifier
-  </button>
-</div>
-"""
-
-# ==============================================================================
-# 3. Bloc JS : synchronisation de la liste + ouverture de l'éditeur
-# ==============================================================================
-CONTROLS_JS = """
-// --- Synchronisation sélecteur Module 1 / Module 2 / Système / Word / Excel ---
-(function initQuizTargetSelector() {
-  const DEFAULT_TARGETS = [
-    { label: "Module 1", path: "www/Module1/page.js" },
-    { label: "Module 2", path: "www/Module2/page.js" },
-    { label: "Système d'exploitation (Module 2)", path: "www/Module2/systeme_ex/page.js" },
-    { label: "Traitement de texte / Word (Module 2)", path: "www/Module2/Word/page.js" },
-    { label: "Tableur / Excel (Module 2)", path: "www/Module2/Excel/page.js" }
-  ];
-
-  function populateSelect() {
-    const sel = document.getElementById("quizTargetSelect");
-    if (!sel) return;
-
-    const existingValues = new Set(Array.from(sel.options).map((o) => o.value));
-    DEFAULT_TARGETS.forEach((item) => {
-      if (!existingValues.has(item.path)) {
-        const opt = document.createElement("option");
-        opt.value = item.path;
-        opt.textContent = item.label;
-        sel.appendChild(opt);
-        existingValues.add(item.path);
-      }
-    });
-
-    if (!sel.value && sel.options.length > 0) {
-      sel.selectedIndex = 0;
-      window.activeQuizFile = sel.value;
-    }
-  }
-
-  function bindSelectorEvents() {
-    const sel = document.getElementById("quizTargetSelect");
-    const btnMod = document.getElementById("btnModifierModule1");
-
-    if (sel) {
-      sel.addEventListener("change", () => {
-        window.activeQuizFile = sel.value;
-        if (window.appController && typeof window.appController.setActiveQuizFile === "function") {
-          window.appController.setActiveQuizFile(sel.value);
-        }
-      });
-    }
-
-    if (btnMod) {
-      btnMod.addEventListener("click", (e) => {
-        e.preventDefault();
-        const chosenPath = (sel && sel.value) || window.activeQuizFile || "www/Module1/page.js";
-        const chosenLabel = (sel && sel.options[sel.selectedIndex]) ? sel.options[sel.selectedIndex].text : "Module 1";
-        window.activeQuizFile = chosenPath;
-
-        if (typeof window.openFullQuizEditor === "function") {
-          window.openFullQuizEditor(chosenLabel, chosenPath);
-        } else if (window.appController && typeof window.appController.openQuizEditor === "function") {
-          window.appController.openQuizEditor(chosenLabel, chosenPath);
-        } else {
-          alert("Cible sélectionnée : " + chosenLabel + " (" + chosenPath + ")");
-        }
-      });
-    }
-  }
-
-  document.addEventListener("DOMContentLoaded", () => {
-    populateSelect();
-    bindSelectorEvents();
-  });
-})();
-"""
-
-
-def backup_file(path: Path) -> None:
-    bak = path.with_suffix(path.suffix + ".bak")
-    if not bak.exists():
-        shutil.copy2(path, bak)
-
-
-def patch_index_html(html_path: Path) -> None:
-    if not html_path.exists():
-        print(f"[ERREUR] index.html introuvable : {html_path}")
-        return
-
-    backup_file(html_path)
-    content = html_path.read_text(encoding="utf-8", errors="replace")
-
-    if "quizModuleSelectorBar" in content:
-        print("[INFO] La barre de sélection et le bouton Modifier sont déjà présents dans index.html.")
-        return
-
-    # Cherche un bouton ou lien lié à Module 1 / module1 / quiz pour placer la barre juste après
-    patterns = [
-        r'(<(?:button|a)[^>]*>.*?(?:Module\s*1|module1|Quiz\s*Module\s*1).*?</(?:button|a)>)',
-        r'(<div[^>]*id=["\']?module1[^"\']*["\']?[^>]*>.*?</div>)',
-    ]
-    inserted = False
-    for pat in patterns:
-        m = re.search(pat, content, re.IGNORECASE | re.DOTALL)
-        if m:
-            idx = m.end()
-            content = content[:idx] + CONTROLS_HTML + content[idx:]
-            inserted = True
-            break
-
-    if not inserted:
-        if "</body>" in content:
-            content = content.replace("</body>", CONTROLS_HTML + "\n</body>", 1)
-        else:
-            content += "\n" + CONTROLS_HTML
-
-    html_path.write_text(content, encoding="utf-8")
-    print(f"[OK] index.html mis à jour : {html_path}")
+# Libellés propres affichés dans la liste (aucun fichier data/xml/js)
+LABELS_MAP = {
+    "module1": "Module 1",
+    "systeme_ex": "Système d'exploitation",
+    "systeme": "Système d'exploitation",
+    "word": "Traitement de texte",
+    "excel": "Tableur",
+}
 
 
 def trouver_app_js(base_dir: Path) -> Path | None:
@@ -161,7 +35,130 @@ def trouver_app_js(base_dir: Path) -> Path | None:
     return None
 
 
-def patch_app_js(js_path: Path | None) -> None:
+def scanner_quiz_index_files(www_dir: Path, project_dir: Path) -> list[dict]:
+    """
+    Parcourt www/ et ne garde QUE les fichiers index.html correspondant aux quiz
+    (Module 1, Système d'exploitation, Traitement de texte, Tableur).
+    Ignore totalement data/, javascript/, *.xml, *.js.
+    """
+    resultats = []
+    if not www_dir.exists():
+        # Valeurs par défaut si le script est exécuté hors du dossier
+        return [
+            {"label": "Module 1", "indexPath": "www/Module1/index.html", "pageJsPath": "www/Module1/javascript/page.js"},
+            {"label": "Système d'exploitation", "indexPath": "www/Module2/systeme_ex/index.html", "pageJsPath": "www/Module2/systeme_ex/javascript/page.js"},
+            {"label": "Traitement de texte", "indexPath": "www/Module2/Word/index.html", "pageJsPath": "www/Module2/Word/javascript/page.js"},
+            {"label": "Tableur", "indexPath": "www/Module2/Excel/index.html", "pageJsPath": "www/Module2/Excel/javascript/page.js"},
+        ]
+
+    for idx_file in sorted(www_dir.rglob("index.html")):
+        parts_lower = [p.lower() for p in idx_file.parts]
+        # Ignorer les sous-dossiers techniques
+        if any(skip in parts_lower for skip in ("data", "javascript", "js", "assets", "css")):
+            continue
+
+        parent_name = idx_file.parent.name
+        parent_key = parent_name.lower()
+
+        # Ignorer la racine nue de Module2 s'il contient uniquement des sous-dossiers
+        if parent_key == "module2":
+            continue
+
+        label = LABELS_MAP.get(parent_key, parent_name)
+        rel_index = idx_file.relative_to(project_dir).as_posix()
+
+        # Déduit le page.js associé en arrière-plan pour l'éditeur
+        js_candidate = idx_file.parent / "javascript" / "page.js"
+        if not js_candidate.exists():
+            js_candidate = idx_file.parent / "page.js"
+        rel_js = js_candidate.relative_to(project_dir).as_posix()
+
+        resultats.append({
+            "label": label,
+            "indexPath": rel_index,
+            "pageJsPath": rel_js,
+        })
+
+    return resultats
+
+
+def backup_file(path: Path) -> None:
+    bak = path.with_suffix(path.suffix + ".bak")
+    if not bak.exists():
+        shutil.copy2(path, bak)
+
+
+def patch_index_html(html_path: Path, quiz_items: list[dict]) -> None:
+    if not html_path.exists():
+        print(f"[ERREUR] index.html introuvable : {html_path}")
+        return
+
+    backup_file(html_path)
+    content = html_path.read_text(encoding="utf-8", errors="replace")
+
+    # Supprimer les anciennes barres de sélection si elles existent
+    content = re.sub(
+        r'<!--\s*Contrôles Quiz Module 1.*?</div>\s*',
+        '',
+        content,
+        flags=re.DOTALL,
+    )
+    content = re.sub(
+        r'<!--\s*Sélecteur de module/quiz.*?</div>\s*',
+        '',
+        content,
+        flags=re.DOTALL,
+    )
+    content = re.sub(
+        r'<!--\s*Sélecteur Index Quiz \+ Bouton Modifier\s*-->.*?</div>\s*',
+        '',
+        content,
+        flags=re.DOTALL,
+    )
+
+    options_html = "\n    ".join(
+        f'<option value="{item["indexPath"]}" data-pagejs="{item["pageJsPath"]}">{item["label"]}</option>'
+        for item in quiz_items
+    )
+
+    controls_html = f"""
+<!-- Sélecteur Index Quiz + Bouton Modifier -->
+<div id="quizIndexSelectorBar" style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;padding:6px 10px;background:#f0f4f8;border:1px solid #cbd5e1;border-radius:6px;">
+  <label for="quizIndexSelect" style="font-weight:bold;font-size:13px;">Quiz :</label>
+  <select id="quizIndexSelect" style="padding:5px 10px;border-radius:4px;border:1px solid #94a3b8;background:#fff;font-weight:500;">
+    {options_html}
+  </select>
+  <button type="button" id="btnModifierQuizIndex" class="btn btn-modifier-quiz" style="padding:6px 14px;background:#0489B1;color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:bold;">
+    Modifier
+  </button>
+</div>
+"""
+
+    # Insérer juste après le bouton/lien lié à Module 1 (ou Quiz)
+    patterns = [
+        r'(<(?:button|a)[^>]*>.*?(?:Accéder au Quiz|Module\s*1|module1|Quiz).*?</(?:button|a)>)',
+        r'(<div[^>]*id=["\']?module1[^"\']*["\']?[^>]*>.*?</div>)',
+    ]
+    inserted = False
+    for pat in patterns:
+        m = re.search(pat, content, re.IGNORECASE | re.DOTALL)
+        if m:
+            idx = m.end()
+            content = content[:idx] + controls_html + content[idx:]
+            inserted = True
+            break
+
+    if not inserted:
+        if "</body>" in content:
+            content = content.replace("</body>", controls_html + "\n</body>", 1)
+        else:
+            content += "\n" + controls_html
+
+    html_path.write_text(content, encoding="utf-8")
+    print(f"[OK] index.html mis à jour ({len(quiz_items)} quiz index.html détectés).")
+
+
+def patch_app_js(js_path: Path | None, quiz_items: list[dict]) -> None:
     if not js_path or not js_path.exists():
         print("[ERREUR] app.js introuvable.")
         return
@@ -169,36 +166,90 @@ def patch_app_js(js_path: Path | None) -> None:
     backup_file(js_path)
     content = js_path.read_text(encoding="utf-8", errors="replace")
 
-    if "initQuizTargetSelector" in content:
-        print("[INFO] initQuizTargetSelector est déjà présent dans app.js.")
-        return
-
-    # Ajoute aussi dynamiquement les fichiers .js/.xml trouvés dans www si présents
-    extra_entries = []
-    if WWW_DIR.exists():
-        for p in sorted(WWW_DIR.rglob("*")):
-            if p.is_file() and p.suffix.lower() in {".js", ".xml"} and not p.name.endswith(".bak"):
-                if "page" in p.name.lower() or "quiz" in str(p).lower():
-                    rel = p.relative_to(PROJECT_DIR).as_posix()
-                    label = f"{p.parent.name}/{p.name}"
-                    extra_entries.append((label, rel))
-
-    js_block = CONTROLS_JS
-    if extra_entries:
-        extra_js = ",\n    ".join(
-            f'{{ label: "{lbl.replace(chr(34), "")}", path: "{pth}" }}'
-            for lbl, pth in extra_entries[:25]
+    # Nettoyer d'anciens blocs initModule1QuizManager / initQuizTargetSelector / initQuizIndexSelector
+    for marker in ("initModule1QuizManager", "initQuizTargetSelector", "initQuizIndexSelector"):
+        content = re.sub(
+            rf"// --- [^\n]*\n\(function {marker}\(\)\s*\{{.*?\n\}}\)\(\);\s*",
+            "",
+            content,
+            flags=re.DOTALL,
         )
-        js_block = js_block.replace(
-            "const DEFAULT_TARGETS = [",
-            f"const DEFAULT_TARGETS = [\n    {extra_js},",
-            1,
-        )
+
+    quiz_json = json.dumps(quiz_items, ensure_ascii=False, indent=2)
+
+    js_block = f"""
+// --- Gestionnaire de sélection des index.html Quiz + Bouton Modifier ---
+(function initQuizIndexSelector() {{
+  const QUIZ_INDEX_LIST = {quiz_json};
+
+  function syncQuizSelect() {{
+    const sel = document.getElementById("quizIndexSelect");
+    if (!sel) return;
+
+    if (sel.options.length === 0) {{
+      QUIZ_INDEX_LIST.forEach((item) => {{
+        const opt = document.createElement("option");
+        opt.value = item.indexPath;
+        opt.dataset.pagejs = item.pageJsPath;
+        opt.textContent = item.label;
+        sel.appendChild(opt);
+      }});
+    }}
+
+    const updateActive = () => {{
+      const chosenOpt = sel.options[sel.selectedIndex];
+      if (!chosenOpt) return;
+      window.activeQuizIndex = chosenOpt.value;
+      window.activeQuizFile = chosenOpt.dataset.pagejs || chosenOpt.value;
+
+      if (window.appController && typeof window.appController.setActiveQuizFile === "function") {{
+        window.appController.setActiveQuizFile(window.activeQuizFile, window.activeQuizIndex);
+      }}
+    }};
+
+    sel.addEventListener("change", updateActive);
+    updateActive();
+  }}
+
+  function bindModifierButton() {{
+    const btn = document.getElementById("btnModifierQuizIndex");
+    const sel = document.getElementById("quizIndexSelect");
+    if (!btn) return;
+
+    btn.addEventListener("click", (e) => {{
+      e.preventDefault();
+      const chosenOpt = sel ? sel.options[sel.selectedIndex] : null;
+      const label = chosenOpt ? chosenOpt.textContent : "Module 1";
+      const indexPath = chosenOpt ? chosenOpt.value : "www/Module1/index.html";
+      const pageJsPath = (chosenOpt && chosenOpt.dataset.pagejs) || "www/Module1/javascript/page.js";
+
+      window.activeQuizIndex = indexPath;
+      window.activeQuizFile = pageJsPath;
+
+      if (typeof window.openFullQuizEditor === "function") {{
+        window.openFullQuizEditor(label, pageJsPath, indexPath);
+      }} else if (window.appController && typeof window.appController.openQuizEditor === "function") {{
+        window.appController.openQuizEditor(label, pageJsPath, indexPath);
+      }} else {{
+        alert("Modification du quiz : " + label + "\\nFichier index : " + indexPath);
+      }}
+    }});
+  }}
+
+  document.addEventListener("DOMContentLoaded", () => {{
+    syncQuizSelect();
+    bindModifierButton();
+  }});
+}})();
+"""
 
     js_path.write_text(content + "\n" + js_block, encoding="utf-8")
     print(f"[OK] app.js mis à jour : {js_path}")
 
 
 if __name__ == "__main__":
-    patch_index_html(INDEX_HTML)
-    patch_app_js(trouver_app_js(PROJECT_DIR))
+    items = scanner_quiz_index_files(WWW_DIR, PROJECT_DIR)
+    for it in items:
+        print(f"  -> {it['label']} : {it['indexPath']}")
+    patch_index_html(INDEX_HTML, items)
+    patch_app_js(trouver_app_js(PROJECT_DIR), items)
