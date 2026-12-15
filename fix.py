@@ -1,43 +1,25 @@
-import os
 import re
 from pathlib import Path
 
-EXT_CIBLES = {".html", ".js"}
-DOSSIERS_IGNORES = {".git", "node_modules", "__pycache__"}
+ROOT_DIR = Path(r"C:\Users\mohamed\Documents\GitHub\Gestion-Notes-2026")
+EXTENSIONS = {".html", ".js"}
+IGNORED_DIRS = {".git", "node_modules", "__pycache__"}
 
 
-def trouver_racine(depart="."):
-    base = Path(depart).resolve()
-    if (base / "index.html").exists():
-        return base
-    for sous_dossier in ("www", "Gestion-Notes-2026"):
-        if (base / sous_dossier / "index.html").exists():
-            return (base / sous_dossier).resolve()
-    for p in base.rglob("index.html"):
-        if not any(part in DOSSIERS_IGNORES for part in p.parts):
-            return p.parent.resolve()
-    return base
+def ajouter_www_aux_liens(root: Path):
+    if not root.exists():
+        print(f"[ERREUR] Dossier introuvable : {root}")
+        return
 
-
-def renommer_dossiers_sans_espace(racine: Path):
-    for ancien_nom, nouveau_nom in [("Module 1", "Module1"), ("Module 2", "Module2")]:
-        ancien = racine / ancien_nom
-        nouveau = racine / nouveau_nom
-        if ancien.is_dir() and not nouveau.exists():
-            ancien.rename(nouveau)
-            print(f"[DOSSIER] '{ancien_nom}' renommé en '{nouveau_nom}'")
-
-
-def corriger_liens(racine: Path):
     fichiers_modifies = 0
-    liens_corriges = 0
+    total_modifs = 0
 
-    for fichier in racine.rglob("*"):
+    for fichier in root.rglob("*"):
         if not fichier.is_file():
             continue
-        if any(part in DOSSIERS_IGNORES for part in fichier.parts):
+        if any(part in IGNORED_DIRS for part in fichier.parts):
             continue
-        if fichier.suffix.lower() not in EXT_CIBLES:
+        if fichier.suffix.lower() not in EXTENSIONS:
             continue
 
         try:
@@ -45,26 +27,40 @@ def corriger_liens(racine: Path):
         except UnicodeDecodeError:
             contenu = fichier.read_text(encoding="latin-1")
 
-        nouveau_contenu = re.sub(
-            r"Module(?:%20|\s+)?1", "Module1", contenu, flags=re.IGNORECASE
-        )
-        nouveau_contenu = re.sub(
-            r"Module(?:%20|\s+)?2", "Module2", nouveau_contenu, flags=re.IGNORECASE
+        # إذا كان الملف أصلاً داخل www، فالمسار من داخله يكون مباشر أو ../www حسب الحاجة
+        dans_www = "www" in fichier.parts
+        prefixe_cible = "" if dans_www else "www/"
+
+        nouveau = contenu
+
+        # 1. توحيد Module 1 / Module%201 / Module1 وتجنب تكرار www/
+        nouveau, n1 = re.subn(
+            r"(?<!www/)(?:\./)?Module(?:%20|\s*)1/",
+            f"{prefixe_cible}Module1/",
+            nouveau,
+            flags=re.IGNORECASE,
         )
 
-        if nouveau_contenu != contenu:
-            nb_m1 = len(re.findall(r"Module(?:%20|\s+)?1", contenu, flags=re.IGNORECASE))
-            nb_m2 = len(re.findall(r"Module(?:%20|\s+)?2", contenu, flags=re.IGNORECASE))
-            fichier.write_text(nouveau_contenu, encoding="utf-8")
+        # 2. توحيد Module 2 / Module%202 / Module2 وتجنب تكرار www/
+        nouveau, n2 = re.subn(
+            r"(?<!www/)(?:\./)?Module(?:%20|\s*)2/",
+            f"{prefixe_cible}Module2/",
+            nouveau,
+            flags=re.IGNORECASE,
+        )
+
+        # 3. إزالة أي تكرار لـ www/www/ إن وُجد
+        nouveau, n3 = re.subn(r"(?:www/){2,}", "www/", nouveau, flags=re.IGNORECASE)
+
+        nb = n1 + n2 + n3
+        if nb > 0 and nouveau != contenu:
+            fichier.write_text(nouveau, encoding="utf-8")
             fichiers_modifies += 1
-            liens_corriges += nb_m1 + nb_m2
-            print(f"[OK] {fichier.relative_to(racine)} mis à jour")
+            total_modifs += nb
+            print(f"[OK] {fichier.relative_to(root)} ({nb} تعديل)")
 
-    print(f"\nTerminé : {liens_corriges} lien(s) corrigé(s) dans {fichiers_modifies} fichier(s).")
+    print(f"\nالنتيجة: {total_modifs} تعديل في {fichiers_modifies} ملف.")
 
 
 if __name__ == "__main__":
-    racine_projet = trouver_racine(".")
-    print(f"Dossier racine : {racine_projet}")
-    renommer_dossiers_sans_espace(racine_projet)
-    corriger_liens(racine_projet)
+    ajouter_www_aux_liens(ROOT_DIR)

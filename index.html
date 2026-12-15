@@ -782,7 +782,7 @@
 
             <div class="form-row">
               <label for="qa-lien-quiz">Lien ou fichier du Quiz :</label>
-              <input type="text" id="qa-lien-quiz" class="ctk-input" value="Module2/systeme_ex/index.html" placeholder="Ex: Module2/systeme_ex/index.html" />
+              <input type="text" id="qa-lien-quiz" class="ctk-input" value="www/Module2/systeme_ex/index.html" placeholder="Ex: www/Module2/systeme_ex/index.html" />
             </div>
 
             <div style="grid-column: 1 / -1; display:flex; gap:10px; align-items:center; margin-top:8px;">
@@ -799,22 +799,22 @@
             <div style="border:1px solid #cbd5e1; border-radius:8px; padding:12px; background:#f8fafc;">
               <h4 style="margin:0 0 8px;">Module1</h4>
               <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0;">
-                <a href="Module1/index.html" target="_blank" style="font-weight:600; color:#2563eb;">🔗 Accéder au Quiz Module1</a>
+                <a href="www/Module1/index.html" target="_blank" style="font-weight:600; color:#2563eb;">🔗 Accéder au Quiz Module1</a>
               </div>
             </div>
 
             <div style="border:1px solid #cbd5e1; border-radius:8px; padding:12px; background:#f8fafc;">
               <h4 style="margin:0 0 8px;">Module2 : Les Logiciels</h4>
               <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #e2e8f0;">
-                <a href="Module2/systeme_ex/index.html" target="_blank" style="font-weight:600; color:#2563eb;">🔗 Système d'exploitation</a>
+                <a href="www/Module2/systeme_ex/index.html" target="_blank" style="font-weight:600; color:#2563eb;">🔗 Système d'exploitation</a>
                 <button type="button" class="btn-outline" onclick="ouvrirEditeurQuizProf('systeme_ex')">✏️ Modifier</button>
               </div>
               <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #e2e8f0;">
-                <a href="Module2/Word/index.html" target="_blank" style="font-weight:600; color:#2563eb;">🔗 Traitement de texte (Word)</a>
+                <a href="www/Module2/Word/index.html" target="_blank" style="font-weight:600; color:#2563eb;">🔗 Traitement de texte (Word)</a>
                 <button type="button" class="btn-outline" onclick="ouvrirEditeurQuizProf('Word')">✏️ Modifier</button>
               </div>
               <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0;">
-                <a href="Module2/Excel/index.html" target="_blank" style="font-weight:600; color:#2563eb;">🔗 Tableur (Excel)</a>
+                <a href="www/Module2/Excel/index.html" target="_blank" style="font-weight:600; color:#2563eb;">🔗 Tableur (Excel)</a>
                 <button type="button" class="btn-outline" onclick="ouvrirEditeurQuizProf('Excel')">✏️ Modifier</button>
               </div>
             </div>
@@ -909,7 +909,7 @@
         quizProfQuestions = JSON.parse(saved);
       } else {
         try {
-          const url = new URL(`Module2/${folderName}/data/quiz.json`, window.location.href).href + `?t=${Date.now()}`;
+          const url = new URL(`www/Module2/${folderName}/data/quiz.json`, window.location.href).href + `?t=${Date.now()}`;
           const res = await fetch(url);
           if (!res.ok) throw new Error("Fichier introuvable (" + res.status + ") : " + url);
           const json = JSON.parse(await res.text());
