@@ -147,3 +147,125 @@ $("videojs.CaptionsButton",u.Fa);$("videojs.ChaptersButton",u.Ga);$("videojs.Med
 u.f.patchCanPlayType=u.f.Ac;u.f.unpatchCanPlayType=u.f.Vd;u.f.prototype.setCurrentTime=u.f.prototype.Kd;u.f.prototype.setVolume=u.f.prototype.Qd;u.f.prototype.setMuted=u.f.prototype.Nd;u.f.prototype.setPreload=u.f.prototype.Pd;u.f.prototype.setAutoplay=u.f.prototype.Jd;u.f.prototype.setLoop=u.f.prototype.Md;u.f.prototype.enterFullScreen=u.f.prototype.oc;u.f.prototype.exitFullScreen=u.f.prototype.od;u.f.prototype.playbackRate=u.f.prototype.playbackRate;u.f.prototype.setPlaybackRate=u.f.prototype.Od;
 $("videojs.Flash",u.i);u.i.isSupported=u.i.isSupported;u.i.canPlaySource=u.i.ub;u.i.onReady=u.i.onReady;$("videojs.TextTrack",u.C);u.C.prototype.label=u.C.prototype.label;u.C.prototype.kind=u.C.prototype.J;u.C.prototype.mode=u.C.prototype.mode;u.C.prototype.cues=u.C.prototype.fd;u.C.prototype.activeCues=u.C.prototype.$c;$("videojs.CaptionsTrack",u.Wb);$("videojs.SubtitlesTrack",u.ec);$("videojs.ChaptersTrack",u.Xb);$("videojs.autoSetup",u.jc);$("videojs.plugin",u.Hd);$("videojs.createTimeRange",u.zb);
 $("videojs.util",u.oa);u.oa.mergeOptions=u.oa.Kb;})();
+
+
+// --- بداية الربط الهجين مع Supabase والنسخة المحلية ---
+function getActiveQuizModulePath(explicitPath) {
+  if (explicitPath) return explicitPath;
+  const activeSelect = document.querySelector("#moduleSelect, #quizModuleSelect, [data-module-path]");
+  if (activeSelect) {
+    return activeSelect.value || activeSelect.getAttribute("data-module-path") || window.currentModulePath || null;
+  }
+  return window.currentModulePath || null;
+}
+
+async function chargerQuestionsAvecFallback(modulePath, fallbackFn) {
+  const targetModule = getActiveQuizModulePath(modulePath);
+  const client = window.supabaseClient || window.supabase;
+
+  if (client && typeof client.from === "function" && targetModule) {
+    try {
+      const { data, error } = await client
+        .from("quiz_questions")
+        .select("*")
+        .eq("module_path", targetModule)
+        .eq("is_active", true)
+        .order("order_index", { ascending: true });
+
+      if (!error && Array.isArray(data) && data.length > 0) {
+        return data.map((row) => ({
+          id: row.question_id,
+          question_id: row.question_id,
+          module_path: row.module_path,
+          order_index: Number(row.order_index ?? 0),
+          type: row.question_type || "qcm",
+          question_type: row.question_type || "qcm",
+          question: row.question_text || "",
+          question_text: row.question_text || "",
+          media_url: row.media_url || null,
+          options: Array.isArray(row.options_json) ? row.options_json : [],
+          options_json: Array.isArray(row.options_json) ? row.options_json : [],
+          interaction_config: row.interaction_config || {},
+          correct_answer: row.correct_answer_json || {},
+          correct_answer_json: row.correct_answer_json || {},
+          explanation: row.explanation || "",
+          points: Number(row.points ?? 1),
+          source: "supabase"
+        }));
+      }
+    } catch (err) {
+      console.warn("تعذر القراءة من Supabase، سيتم الرجوع للملف المحلي:", err);
+    }
+  }
+
+  if (typeof fallbackFn === "function") {
+    return await fallbackFn(targetModule);
+  }
+  return [];
+}
+
+async function enregistrerQuestionSupabaseEtLocal(questionData, exportJsonFile = false) {
+  const targetModule = getActiveQuizModulePath(questionData?.module_path);
+  const client = window.supabaseClient || window.supabase;
+
+  const normalized = {
+    module_path: targetModule || "default",
+    module_label: questionData?.module_label || targetModule || "Module",
+    question_id: String(questionData?.question_id ?? questionData?.id ?? Date.now()),
+    order_index: Number(questionData?.order_index ?? 0),
+    question_type: questionData?.question_type || questionData?.type || "qcm",
+    question_text: questionData?.question_text || questionData?.question || "",
+    media_url: questionData?.media_url || null,
+    options_json: questionData?.options_json || questionData?.options || [],
+    interaction_config: questionData?.interaction_config || {},
+    correct_answer_json: questionData?.correct_answer_json || questionData?.correct_answer || {},
+    explanation: questionData?.explanation || null,
+    points: Number(questionData?.points ?? 1),
+    is_active: questionData?.is_active !== false,
+    updated_at: new Date().toISOString()
+  };
+
+  let savedToSupabase = false;
+  if (client && typeof client.from === "function") {
+    const { error } = await client
+      .from("quiz_questions")
+      .upsert([normalized], { onConflict: "module_path,question_id" });
+
+    if (!error) {
+      savedToSupabase = true;
+    } else {
+      console.error("خطأ أثناء الحفظ في Supabase:", error);
+    }
+  }
+
+  try {
+    const storageKey = "local_quiz_questions_" + normalized.module_path;
+    const currentList = JSON.parse(localStorage.getItem(storageKey) || "[]");
+    const idx = currentList.findIndex(
+      (item) => String(item.question_id ?? item.id) === normalized.question_id
+    );
+    if (idx >= 0) {
+      currentList[idx] = normalized;
+    } else {
+      currentList.push(normalized);
+    }
+    localStorage.setItem(storageKey, JSON.stringify(currentList, null, 2));
+
+    if (exportJsonFile) {
+      const blob = new Blob([JSON.stringify(currentList, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${normalized.module_path.replace(/[^a-zA-Z0-9_-]/g, "_")}_questions.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+  } catch (err) {
+    console.warn("تعذر تحديث النسخة المحلية:", err);
+  }
+
+  return savedToSupabase;
+}
+// --- نهاية الربط الهجين مع Supabase والنسخة المحلية ---

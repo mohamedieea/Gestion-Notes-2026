@@ -1,3 +1,42 @@
+
+// === SUPABASE QUIZ SYNC (SANS EXPORT JSON LOCAL) ===
+const QUIZ_SB_URL = "https://jvmvzmexysifivrlmqfm.supabase.co";
+const QUIZ_SB_KEY = "sb_publishable_dSf-6hXaFtJXB6eOC6EUsQ_uHxbYnB6";
+const quizSupabase = window.supabase
+  ? window.supabase.createClient(QUIZ_SB_URL, QUIZ_SB_KEY)
+  : null;
+
+async function fetchQuizQuestions(modulePath = "Module1") {
+  if (!quizSupabase) return [];
+  const { data, error } = await quizSupabase
+    .from("quiz_questions")
+    .select("*")
+    .eq("module_path", modulePath)
+    .eq("is_active", true)
+    .order("order_index", { ascending: true });
+
+  if (error) {
+    console.error("Erreur lecture quiz_questions:", error);
+    return [];
+  }
+  return data || [];
+}
+
+async function saveQuizQuestion(payload) {
+  if (!quizSupabase) return null;
+  const { data, error } = await quizSupabase
+    .from("quiz_questions")
+    .upsert(payload, { onConflict: "module_path,question_id" })
+    .select();
+
+  if (error) {
+    console.error("Erreur sauvegarde quiz_questions:", error);
+    return null;
+  }
+  return data;
+}
+// === FIN SUPABASE QUIZ SYNC ===
+
 class AppController {
   constructor() {
     this.store = new DataStore();
