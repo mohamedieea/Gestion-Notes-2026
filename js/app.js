@@ -2161,3 +2161,109 @@ document.addEventListener("DOMContentLoaded", () => {
     bindModifierButton();
   });
 })();
+
+
+// --- Liste déroulante stricte des 4 quiz (index.html) + bouton Modifier ---
+(function initQuizTargetSelector() {
+  const QUIZ_INDEX_TARGETS = [
+    { label: "Module 1", path: "www/Module1/index.html" },
+    { label: "Système d'exploitation", path: "www/Module2/systeme_ex/index.html" },
+    { label: "Traitement de texte", path: "www/Module2/Word/index.html" },
+    { label: "Tableur", path: "www/Module2/Excel/index.html" }
+  ];
+
+  function syncQuizLinkAndInput(selectedPath, selectedLabel) {
+    if (!selectedPath) return;
+    window.activeQuizFile = selectedPath;
+    window.activeQuizIndex = selectedPath;
+
+    const linkInput = document.querySelector(
+      'input[name*="quiz" i], input[id*="quiz" i], input[placeholder*="www/" i]'
+    );
+    if (linkInput && linkInput.type !== "hidden") {
+      linkInput.value = selectedPath;
+      linkInput.dispatchEvent(new Event("input", { bubbles: true }));
+      linkInput.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+
+    const accessLink = Array.from(document.querySelectorAll("a")).find((a) =>
+      /acc[ée]der\s+au\s+quiz/i.test(a.textContent || "")
+    );
+    if (accessLink) {
+      accessLink.setAttribute("href", selectedPath);
+      if (selectedLabel) {
+        accessLink.textContent = "Accéder au Quiz " + selectedLabel;
+      }
+    }
+
+    if (window.appController && typeof window.appController.setActiveQuizFile === "function") {
+      window.appController.setActiveQuizFile(selectedPath);
+    }
+  }
+
+  function populateSelect() {
+    const sel = document.getElementById("quizTargetSelect");
+    if (!sel) return;
+
+    sel.innerHTML = "";
+    QUIZ_INDEX_TARGETS.forEach((item) => {
+      const opt = document.createElement("option");
+      opt.value = item.path;
+      opt.textContent = item.label;
+      sel.appendChild(opt);
+    });
+
+    if (sel.options.length > 0) {
+      sel.selectedIndex = 0;
+      syncQuizLinkAndInput(sel.value, sel.options[0].textContent || "Module 1");
+    }
+  }
+
+  function bindSelectorEvents() {
+    const sel = document.getElementById("quizTargetSelect");
+    const btnMod = document.getElementById("btnModifierModule1");
+
+    if (sel && !sel.dataset.boundQuizSelector) {
+      sel.dataset.boundQuizSelector = "1";
+      sel.addEventListener("change", () => {
+        const chosenPath = sel.value;
+        const chosenLabel =
+          sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : "";
+        syncQuizLinkAndInput(chosenPath, chosenLabel);
+      });
+    }
+
+    if (btnMod && !btnMod.dataset.boundQuizModifier) {
+      btnMod.dataset.boundQuizModifier = "1";
+      btnMod.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const chosenPath = (sel && sel.value) || window.activeQuizFile || "www/Module1/index.html";
+        const chosenLabel =
+          sel && sel.options[sel.selectedIndex]
+            ? sel.options[sel.selectedIndex].textContent
+            : "Module 1";
+        window.activeQuizFile = chosenPath;
+
+        if (typeof window.openFullQuizEditor === "function") {
+          window.openFullQuizEditor(chosenLabel, chosenPath);
+        } else if (window.appController && typeof window.appController.openQuizEditor === "function") {
+          window.appController.openQuizEditor(chosenLabel, chosenPath);
+        } else {
+          alert("Modification du quiz : " + chosenLabel + " (" + chosenPath + ")");
+        }
+      }, true);
+    }
+  }
+
+  function initAll() {
+    populateSelect();
+    bindSelectorEvents();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initAll);
+  } else {
+    initAll();
+  }
+})();
