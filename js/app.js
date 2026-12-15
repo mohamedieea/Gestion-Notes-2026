@@ -2168,6 +2168,7 @@ document.addEventListener("DOMContentLoaded", () => {
 // --- Gestionnaire sélecteur Quiz (4 index.html) dans l'espace prof/admin ---
 // --- Gestionnaire sélecteur Quiz (4 index.html) dans l'espace prof/admin ---
 // --- Placement exclusif dans auto-évaluation / propriétés quiz (hors accueil et marges) ---
+// --- Placement dans "Liens des Quiz & Édition des Questions" / auto-évaluation ---
 (function initQuizTargetSelector() {
   const QUIZ_INDEX_TARGETS = [
     { label: "Module 1", path: "www/Module1/index.html" },
@@ -2182,24 +2183,65 @@ document.addEventListener("DOMContentLoaded", () => {
     return el.offsetParent !== null && st.display !== "none" && st.visibility !== "hidden";
   }
 
-  function findAutoEvalContainer() {
-    const nodes = Array.from(
-      document.querySelectorAll("section, div, form, fieldset, article, td, tr")
+  function createBarElement() {
+    const bar = document.createElement("div");
+    bar.id = "quizModuleSelectorBar";
+    bar.className = "quiz-module-bar";
+    bar.style.cssText =
+      "display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 6px;padding:6px 10px;background:#f0f4f8;border:1px solid #cbd5e1;border-radius:6px;vertical-align:middle;";
+
+    const lbl = document.createElement("label");
+    lbl.htmlFor = "quizTargetSelect";
+    lbl.textContent = "Quiz :";
+    lbl.style.cssText = "font-weight:bold;font-size:13px;color:#0f172a;";
+
+    const sel = document.createElement("select");
+    sel.id = "quizTargetSelect";
+    sel.style.cssText =
+      "padding:5px 8px;border-radius:4px;border:1px solid #94a3b8;background:#ffffff;color:#0f172a;font-weight:500;min-width:200px;";
+
+    QUIZ_INDEX_TARGETS.forEach((item) => {
+      const opt = document.createElement("option");
+      opt.value = item.path;
+      opt.textContent = item.label;
+      sel.appendChild(opt);
+    });
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "btnModifierModule1";
+    btn.className = "btn btn-modifier-m1";
+    btn.textContent = "Modifier";
+    btn.style.cssText =
+      "padding:5px 12px;background:#0489B1;color:#ffffff;border:none;border-radius:4px;cursor:pointer;font-weight:bold;";
+
+    bar.appendChild(lbl);
+    bar.appendChild(sel);
+    bar.appendChild(btn);
+    return bar;
+  }
+
+  function findTargetContainer() {
+    const candidates = Array.from(
+      document.querySelectorAll("section, div, form, fieldset, article, td, tr, li")
     );
     let best = null;
     let bestScore = 0;
 
-    for (const el of nodes) {
+    for (const el of candidates) {
       if (el.id === "quizModuleSelectorBar" || el.closest("#quizModuleSelectorBar")) continue;
       if (!isVisible(el)) continue;
 
       const txt = (el.textContent || "");
+      if (/mot\s+de\s+passe|connexion|accueil/i.test(txt) && !/quiz/i.test(txt)) continue;
+
       let score = 0;
-      if (/auto[\s-]*[ée]valuation/i.test(txt)) score += 5;
+      if (/liens?\s+des?\s+quiz/i.test(txt)) score += 6;
+      if (/[ée]dition\s+des?\s+questions|quiz\s*[ée]dition/i.test(txt)) score += 5;
+      if (/auto[\s-]*[ée]valuation/i.test(txt)) score += 4;
       if (/activ[ée]/i.test(txt) && /d[ée]sactiv[ée]/i.test(txt)) score += 3;
       if (/enregistrer/i.test(txt)) score += 2;
-      if (/quiz\s*[ée]dition|liens?\s+des?\s+quiz/i.test(txt)) score += 2;
-      if (el.querySelector('input[type="checkbox"], input[type="radio"], select')) score += 1;
+      if (el.querySelector("a, button, input, select")) score += 1;
 
       if (score >= 4 && (!best || score >= bestScore)) {
         best = el;
@@ -2240,22 +2282,6 @@ document.addEventListener("DOMContentLoaded", () => {
     );
   }
 
-  function populateSelect(sel) {
-    if (!sel) return;
-    const prevValue = sel.value;
-    sel.innerHTML = "";
-    QUIZ_INDEX_TARGETS.forEach((item) => {
-      const opt = document.createElement("option");
-      opt.value = item.path;
-      opt.textContent = item.label;
-      sel.appendChild(opt);
-    });
-    const matched = QUIZ_INDEX_TARGETS.some((t) => t.path === prevValue);
-    sel.value = matched ? prevValue : QUIZ_INDEX_TARGETS[0].path;
-    const curOpt = sel.options[sel.selectedIndex];
-    syncQuizSelection(sel.value, curOpt ? curOpt.textContent : QUIZ_INDEX_TARGETS[0].label);
-  }
-
   function attachEvents(sel, btnMod) {
     if (sel && !sel.dataset.boundQuizSelector) {
       sel.dataset.boundQuizSelector = "1";
@@ -2293,51 +2319,25 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  function removeDuplicates() {
+  function cleanupBars() {
     const allBars = Array.from(document.querySelectorAll("#quizModuleSelectorBar"));
-    allBars.slice(1).forEach((dup) => dup.remove());
+    allBars.slice(1).forEach((el) => el.remove());
   }
 
-  function placeSelectorInAutoEval() {
+  function placeSelector() {
     if (!document.body) return;
-    removeDuplicates();
+    cleanupBars();
 
     let bar = document.getElementById("quizModuleSelectorBar");
     if (!bar) {
-      bar = document.createElement("div");
-      bar.id = "quizModuleSelectorBar";
-      bar.className = "quiz-module-bar";
-      bar.style.cssText =
-        "display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;padding:8px 12px;background:#f0f4f8;border:1px solid #cbd5e1;border-radius:6px;";
-
-      const lbl = document.createElement("label");
-      lbl.htmlFor = "quizTargetSelect";
-      lbl.textContent = "Quiz :";
-      lbl.style.cssText = "font-weight:bold;font-size:13px;color:#0f172a;";
-
-      const sel = document.createElement("select");
-      sel.id = "quizTargetSelect";
-      sel.style.cssText =
-        "padding:6px 10px;border-radius:4px;border:1px solid #94a3b8;background:#ffffff;color:#0f172a;font-weight:500;min-width:210px;";
-
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.id = "btnModifierModule1";
-      btn.className = "btn btn-modifier-m1";
-      btn.textContent = "Modifier";
-      btn.style.cssText =
-        "padding:6px 14px;background:#0489B1;color:#ffffff;border:none;border-radius:4px;cursor:pointer;font-weight:bold;";
-
-      bar.appendChild(lbl);
-      bar.appendChild(sel);
-      bar.appendChild(btn);
+      bar = createBarElement();
     }
 
-    const targetBox = findAutoEvalContainer();
-    if (targetBox) {
+    const container = findTargetContainer();
+    if (container) {
       bar.style.display = "inline-flex";
-      if (bar.parentNode !== targetBox) {
-        targetBox.appendChild(bar);
+      if (bar.parentNode !== container) {
+        container.appendChild(bar);
       }
     } else {
       bar.style.display = "none";
@@ -2345,17 +2345,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const sel = document.getElementById("quizTargetSelect");
     const btnMod = document.getElementById("btnModifierModule1");
-    if (sel && sel.options.length !== QUIZ_INDEX_TARGETS.length) {
-      populateSelect(sel);
+    if (sel && sel.value) {
+      const opt = sel.options[sel.selectedIndex];
+      syncQuizSelection(sel.value, opt ? opt.textContent : QUIZ_INDEX_TARGETS[0].label);
     }
     attachEvents(sel, btnMod);
   }
 
   function startObserver() {
-    placeSelectorInAutoEval();
-    if (document.body && !window.__quizAutoEvalObserverAttached) {
-      window.__quizAutoEvalObserverAttached = true;
-      const obs = new MutationObserver(() => placeSelectorInAutoEval());
+    placeSelector();
+    if (document.body && !window.__quizEditionObserverAttached) {
+      window.__quizEditionObserverAttached = true;
+      const obs = new MutationObserver(() => placeSelector());
       obs.observe(document.body, { childList: true, subtree: true, attributes: true });
     }
   }
@@ -2365,5 +2366,5 @@ document.addEventListener("DOMContentLoaded", () => {
   } else {
     startObserver();
   }
-  window.addEventListener("load", placeSelectorInAutoEval);
+  window.addEventListener("load", placeSelector);
 })();

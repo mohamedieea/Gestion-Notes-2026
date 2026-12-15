@@ -36,27 +36,9 @@ def backup_file(path: Path) -> None:
         shutil.copy2(path, bak)
 
 
-def construire_html_barre() -> str:
-    options_html = "\n    ".join(
-        f'<option value="{t["path"]}">{t["label"]}</option>' for t in QUIZ_TARGETS
-    )
-    return f"""
-<!-- Sélecteur Quiz (4 index.html) + bouton Modifier dans auto-évaluation -->
-<div id="quizModuleSelectorBar" class="quiz-module-bar" style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;padding:8px 12px;background:#f0f4f8;border:1px solid #cbd5e1;border-radius:6px;">
-  <label for="quizTargetSelect" style="font-weight:bold;font-size:13px;color:#0f172a;">Quiz :</label>
-  <select id="quizTargetSelect" style="padding:6px 10px;border-radius:4px;border:1px solid #94a3b8;background:#ffffff;color:#0f172a;font-weight:500;min-width:210px;">
-    {options_html}
-  </select>
-  <button type="button" id="btnModifierModule1" class="btn btn-modifier-m1" style="padding:6px 14px;background:#0489B1;color:#ffffff;border:none;border-radius:4px;cursor:pointer;font-weight:bold;">
-    Modifier
-  </button>
-</div>
-"""
-
-
-def construire_js_autoeval() -> str:
+def construire_js_liens_quiz() -> str:
     return """
-// --- Placement exclusif dans auto-évaluation / propriétés quiz (hors accueil et marges) ---
+// --- Placement dans "Liens des Quiz & Édition des Questions" / auto-évaluation ---
 (function initQuizTargetSelector() {
   const QUIZ_INDEX_TARGETS = [
     { label: "Module 1", path: "www/Module1/index.html" },
@@ -71,24 +53,65 @@ def construire_js_autoeval() -> str:
     return el.offsetParent !== null && st.display !== "none" && st.visibility !== "hidden";
   }
 
-  function findAutoEvalContainer() {
-    const nodes = Array.from(
-      document.querySelectorAll("section, div, form, fieldset, article, td, tr")
+  function createBarElement() {
+    const bar = document.createElement("div");
+    bar.id = "quizModuleSelectorBar";
+    bar.className = "quiz-module-bar";
+    bar.style.cssText =
+      "display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 6px;padding:6px 10px;background:#f0f4f8;border:1px solid #cbd5e1;border-radius:6px;vertical-align:middle;";
+
+    const lbl = document.createElement("label");
+    lbl.htmlFor = "quizTargetSelect";
+    lbl.textContent = "Quiz :";
+    lbl.style.cssText = "font-weight:bold;font-size:13px;color:#0f172a;";
+
+    const sel = document.createElement("select");
+    sel.id = "quizTargetSelect";
+    sel.style.cssText =
+      "padding:5px 8px;border-radius:4px;border:1px solid #94a3b8;background:#ffffff;color:#0f172a;font-weight:500;min-width:200px;";
+
+    QUIZ_INDEX_TARGETS.forEach((item) => {
+      const opt = document.createElement("option");
+      opt.value = item.path;
+      opt.textContent = item.label;
+      sel.appendChild(opt);
+    });
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "btnModifierModule1";
+    btn.className = "btn btn-modifier-m1";
+    btn.textContent = "Modifier";
+    btn.style.cssText =
+      "padding:5px 12px;background:#0489B1;color:#ffffff;border:none;border-radius:4px;cursor:pointer;font-weight:bold;";
+
+    bar.appendChild(lbl);
+    bar.appendChild(sel);
+    bar.appendChild(btn);
+    return bar;
+  }
+
+  function findTargetContainer() {
+    const candidates = Array.from(
+      document.querySelectorAll("section, div, form, fieldset, article, td, tr, li")
     );
     let best = null;
     let bestScore = 0;
 
-    for (const el of nodes) {
+    for (const el of candidates) {
       if (el.id === "quizModuleSelectorBar" || el.closest("#quizModuleSelectorBar")) continue;
       if (!isVisible(el)) continue;
 
       const txt = (el.textContent || "");
+      if (/mot\\s+de\\s+passe|connexion|accueil/i.test(txt) && !/quiz/i.test(txt)) continue;
+
       let score = 0;
-      if (/auto[\\s-]*[ée]valuation/i.test(txt)) score += 5;
+      if (/liens?\\s+des?\\s+quiz/i.test(txt)) score += 6;
+      if (/[ée]dition\\s+des?\\s+questions|quiz\\s*[ée]dition/i.test(txt)) score += 5;
+      if (/auto[\\s-]*[ée]valuation/i.test(txt)) score += 4;
       if (/activ[ée]/i.test(txt) && /d[ée]sactiv[ée]/i.test(txt)) score += 3;
       if (/enregistrer/i.test(txt)) score += 2;
-      if (/quiz\\s*[ée]dition|liens?\\s+des?\\s+quiz/i.test(txt)) score += 2;
-      if (el.querySelector('input[type="checkbox"], input[type="radio"], select')) score += 1;
+      if (el.querySelector("a, button, input, select")) score += 1;
 
       if (score >= 4 && (!best || score >= bestScore)) {
         best = el;
@@ -129,22 +152,6 @@ def construire_js_autoeval() -> str:
     );
   }
 
-  function populateSelect(sel) {
-    if (!sel) return;
-    const prevValue = sel.value;
-    sel.innerHTML = "";
-    QUIZ_INDEX_TARGETS.forEach((item) => {
-      const opt = document.createElement("option");
-      opt.value = item.path;
-      opt.textContent = item.label;
-      sel.appendChild(opt);
-    });
-    const matched = QUIZ_INDEX_TARGETS.some((t) => t.path === prevValue);
-    sel.value = matched ? prevValue : QUIZ_INDEX_TARGETS[0].path;
-    const curOpt = sel.options[sel.selectedIndex];
-    syncQuizSelection(sel.value, curOpt ? curOpt.textContent : QUIZ_INDEX_TARGETS[0].label);
-  }
-
   function attachEvents(sel, btnMod) {
     if (sel && !sel.dataset.boundQuizSelector) {
       sel.dataset.boundQuizSelector = "1";
@@ -182,51 +189,25 @@ def construire_js_autoeval() -> str:
     }
   }
 
-  function removeDuplicates() {
+  function cleanupBars() {
     const allBars = Array.from(document.querySelectorAll("#quizModuleSelectorBar"));
-    allBars.slice(1).forEach((dup) => dup.remove());
+    allBars.slice(1).forEach((el) => el.remove());
   }
 
-  function placeSelectorInAutoEval() {
+  function placeSelector() {
     if (!document.body) return;
-    removeDuplicates();
+    cleanupBars();
 
     let bar = document.getElementById("quizModuleSelectorBar");
     if (!bar) {
-      bar = document.createElement("div");
-      bar.id = "quizModuleSelectorBar";
-      bar.className = "quiz-module-bar";
-      bar.style.cssText =
-        "display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;padding:8px 12px;background:#f0f4f8;border:1px solid #cbd5e1;border-radius:6px;";
-
-      const lbl = document.createElement("label");
-      lbl.htmlFor = "quizTargetSelect";
-      lbl.textContent = "Quiz :";
-      lbl.style.cssText = "font-weight:bold;font-size:13px;color:#0f172a;";
-
-      const sel = document.createElement("select");
-      sel.id = "quizTargetSelect";
-      sel.style.cssText =
-        "padding:6px 10px;border-radius:4px;border:1px solid #94a3b8;background:#ffffff;color:#0f172a;font-weight:500;min-width:210px;";
-
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.id = "btnModifierModule1";
-      btn.className = "btn btn-modifier-m1";
-      btn.textContent = "Modifier";
-      btn.style.cssText =
-        "padding:6px 14px;background:#0489B1;color:#ffffff;border:none;border-radius:4px;cursor:pointer;font-weight:bold;";
-
-      bar.appendChild(lbl);
-      bar.appendChild(sel);
-      bar.appendChild(btn);
+      bar = createBarElement();
     }
 
-    const targetBox = findAutoEvalContainer();
-    if (targetBox) {
+    const container = findTargetContainer();
+    if (container) {
       bar.style.display = "inline-flex";
-      if (bar.parentNode !== targetBox) {
-        targetBox.appendChild(bar);
+      if (bar.parentNode !== container) {
+        container.appendChild(bar);
       }
     } else {
       bar.style.display = "none";
@@ -234,17 +215,18 @@ def construire_js_autoeval() -> str:
 
     const sel = document.getElementById("quizTargetSelect");
     const btnMod = document.getElementById("btnModifierModule1");
-    if (sel && sel.options.length !== QUIZ_INDEX_TARGETS.length) {
-      populateSelect(sel);
+    if (sel && sel.value) {
+      const opt = sel.options[sel.selectedIndex];
+      syncQuizSelection(sel.value, opt ? opt.textContent : QUIZ_INDEX_TARGETS[0].label);
     }
     attachEvents(sel, btnMod);
   }
 
   function startObserver() {
-    placeSelectorInAutoEval();
-    if (document.body && !window.__quizAutoEvalObserverAttached) {
-      window.__quizAutoEvalObserverAttached = true;
-      const obs = new MutationObserver(() => placeSelectorInAutoEval());
+    placeSelector();
+    if (document.body && !window.__quizEditionObserverAttached) {
+      window.__quizEditionObserverAttached = true;
+      const obs = new MutationObserver(() => placeSelector());
       obs.observe(document.body, { childList: true, subtree: true, attributes: true });
     }
   }
@@ -254,7 +236,7 @@ def construire_js_autoeval() -> str:
   } else {
     startObserver();
   }
-  window.addEventListener("load", placeSelectorInAutoEval);
+  window.addEventListener("load", placeSelector);
 })();
 """
 
@@ -266,21 +248,15 @@ def patch_index_html(html_path: Path) -> None:
 
     backup_file(html_path)
     content = html_path.read_text(encoding="utf-8", errors="replace")
-    bloc = construire_html_barre()
 
     pat_existant = re.compile(
-        r'(?:<!--\s*Sélecteur Quiz[^>]*-->\s*|<!--\s*Barre liste déroulante[^>]*-->\s*|<!--\s*Liste déroulante[^>]*-->\s*|<!--\s*Sélecteur de[^>]*-->\s*)?<div\s+id="quizModuleSelectorBar"[\s\S]*?</div>',
+        r'(?:<!--\s*[^-]*quizModuleSelectorBar[^-]*-->\s*|<!--\s*Sélecteur Quiz[^>]*-->\s*|<!--\s*Barre liste déroulante[^>]*-->\s*|<!--\s*Liste déroulante[^>]*-->\s*|<!--\s*Sélecteur de[^>]*-->\s*)?<div\s+id="quizModuleSelectorBar"[\s\S]*?</div>\s*',
         re.IGNORECASE,
     )
-    if pat_existant.search(content):
-        content = pat_existant.sub(lambda _: bloc.strip(), content, count=1)
-    elif "</body>" in content:
-        content = content.replace("</body>", bloc + "\n</body>", 1)
-    else:
-        content += "\n" + bloc
+    content = pat_existant.sub("", content)
 
     html_path.write_text(content, encoding="utf-8")
-    print(f"[OK] index.html mis à jour : {html_path}")
+    print(f"[OK] index.html nettoyé (sans barre fixe hors admin) : {html_path}")
 
 
 def patch_app_js(js_path: Path | None) -> None:
@@ -290,7 +266,7 @@ def patch_app_js(js_path: Path | None) -> None:
 
     backup_file(js_path)
     content = js_path.read_text(encoding="utf-8", errors="replace")
-    bloc_js = construire_js_autoeval()
+    bloc_js = construire_js_liens_quiz()
 
     pat_js = re.compile(
         r'(?:// --- [^\n]*initQuizTargetSelector[^\n]*\n)?\(function\s+initQuizTargetSelector\s*\(\)\s*\{[\s\S]*?\}\)\(\);',
