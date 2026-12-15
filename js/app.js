@@ -2445,3 +2445,43 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 })();
+
+
+// حفظ أو تحديث سؤال في جدول quiz_questions داخل Supabase
+async function sauvegarderQuestionSupabase(questionData) {
+  const client = window.supabaseClient || window.supabase;
+  if (!client || typeof client.from !== "function") {
+    console.warn("عميل Supabase غير مهيأ بعد.");
+    return null;
+  }
+
+  const payload = {
+    module_path: questionData.module_path,
+    module_label: questionData.module_label || questionData.module_path,
+    question_id: String(questionData.question_id),
+    order_index: Number(questionData.order_index || 0),
+    question_type: questionData.question_type || "qcm",
+    question_text: questionData.question_text || "",
+    media_url: questionData.media_url || null,
+    options_json: questionData.options_json || [],
+    interaction_config: questionData.interaction_config || {},
+    correct_answer_json: questionData.correct_answer_json || {},
+    explanation: questionData.explanation || null,
+    points: Number(questionData.points ?? 1),
+    is_active: questionData.is_active !== false,
+    updated_at: new Date().toISOString()
+  };
+
+  const { data, error } = await client
+    .from("quiz_questions")
+    .upsert([payload], { onConflict: "module_path,question_id" })
+    .select();
+
+  if (error) {
+    console.error("خطأ أثناء الحفظ في Supabase:", error);
+    return null;
+  }
+
+  console.log("تم حفظ السؤال في Supabase بنجاح:", data);
+  return data;
+}
