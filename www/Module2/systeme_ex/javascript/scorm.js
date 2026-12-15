@@ -757,3 +757,50 @@ function _envoyerNoteEleve(score, origine) {
     ["SetScormScore", "SetScormComplete", "LMSFinish", "CommitData"].forEach(envelopperFonction);
   }, 500);
 })();
+
+
+// جلب الأسئلة المعدلة من Supabase لـ module_path محدد
+async function chargerQuestionsDepuisSupabase(modulePath) {
+  const client = window.supabaseClient || window.supabase;
+  if (!client || typeof client.from !== "function" || !modulePath) {
+    return null;
+  }
+
+  try {
+    const { data, error } = await client
+      .from("quiz_questions")
+      .select("*")
+      .eq("module_path", modulePath)
+      .eq("is_active", true)
+      .order("order_index", { ascending: true });
+
+    if (error) {
+      console.warn("تعذر جلب الأسئلة من Supabase:", error);
+      return null;
+    }
+
+    if (!Array.isArray(data) || data.length === 0) {
+      return null;
+    }
+
+    return data.map((row) => ({
+      id: row.question_id,
+      question_id: row.question_id,
+      type: row.question_type || "qcm",
+      question_type: row.question_type || "qcm",
+      question: row.question_text || "",
+      question_text: row.question_text || "",
+      media_url: row.media_url || null,
+      options: Array.isArray(row.options_json) ? row.options_json : [],
+      options_json: Array.isArray(row.options_json) ? row.options_json : [],
+      interaction_config: row.interaction_config || {},
+      correct_answer: row.correct_answer_json || {},
+      correct_answer_json: row.correct_answer_json || {},
+      explanation: row.explanation || "",
+      points: Number(row.points ?? 1)
+    }));
+  } catch (err) {
+    console.warn("خطأ غير متوقع أثناء قراءة Supabase:", err);
+    return null;
+  }
+}

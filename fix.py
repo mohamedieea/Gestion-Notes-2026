@@ -1,78 +1,100 @@
 import os
 import re
 
-def patch_app_js(project_folder):
-    target_file = None
-    for root, _, files in os.walk(project_folder):
-        if "app.js" in files:
-            target_file = os.path.join(root, "app.js")
-            break
-
-    if not target_file:
-        print("لم يتم العثور على ملف app.js داخل المجلد.")
-        return
-
-    with open(target_file, "r", encoding="utf-8") as f:
-        code = f.read()
-
-    supabase_helper = """
-// حفظ أو تحديث سؤال في جدول quiz_questions داخل Supabase
-async function sauvegarderQuestionSupabase(questionData) {
+SUPABASE_FETCH_HELPER = """
+// جلب الأسئلة المعدلة من Supabase لـ module_path محدد
+async function chargerQuestionsDepuisSupabase(modulePath) {
   const client = window.supabaseClient || window.supabase;
-  if (!client || typeof client.from !== "function") {
-    console.warn("عميل Supabase غير مهيأ بعد.");
+  if (!client || typeof client.from !== "function" || !modulePath) {
     return null;
   }
 
-  const payload = {
-    module_path: questionData.module_path,
-    module_label: questionData.module_label || questionData.module_path,
-    question_id: String(questionData.question_id),
-    order_index: Number(questionData.order_index || 0),
-    question_type: questionData.question_type || "qcm",
-    question_text: questionData.question_text || "",
-    media_url: questionData.media_url || null,
-    options_json: questionData.options_json || [],
-    interaction_config: questionData.interaction_config || {},
-    correct_answer_json: questionData.correct_answer_json || {},
-    explanation: questionData.explanation || null,
-    points: Number(questionData.points ?? 1),
-    is_active: questionData.is_active !== false,
-    updated_at: new Date().toISOString()
-  };
+  try {
+    const { data, error } = await client
+      .from("quiz_questions")
+      .select("*")
+      .eq("module_path", modulePath)
+      .eq("is_active", true)
+      .order("order_index", { ascending: true });
 
-  const { data, error } = await client
-    .from("quiz_questions")
-    .upsert([payload], { onConflict: "module_path,question_id" })
-    .select();
+    if (error) {
+      console.warn("تعذر جلب الأسئلة من Supabase:", error);
+      return null;
+    }
 
-  if (error) {
-    console.error("خطأ أثناء الحفظ في Supabase:", error);
+    if (!Array.isArray(data) || data.length === 0) {
+      return null;
+    }
+
+    return data.map((row) => ({
+      id: row.question_id,
+      question_id: row.question_id,
+      type: row.question_type || "qcm",
+      question_type: row.question_type || "qcm",
+      question: row.question_text || "",
+      question_text: row.question_text || "",
+      media_url: row.media_url || null,
+      options: Array.isArray(row.options_json) ? row.options_json : [],
+      options_json: Array.isArray(row.options_json) ? row.options_json : [],
+      interaction_config: row.interaction_config || {},
+      correct_answer: row.correct_answer_json || {},
+      correct_answer_json: row.correct_answer_json || {},
+      explanation: row.explanation || "",
+      points: Number(row.points ?? 1)
+    }));
+  } catch (err) {
+    console.warn("خطأ غير متوقع أثناء قراءة Supabase:", err);
     return null;
   }
-
-  console.log("تم حفظ السؤال في Supabase بنجاح:", data);
-  return data;
 }
 """.strip()
 
-    if "sauvegarderQuestionSupabase" not in code:
-        code = code + "\n\n" + supabase_helper + "\n"
 
-    # ربط تلقائي إذا وُجدت دالة أو زر خاص بـ Appliquer
-    if "await sauvegarderQuestionSupabase(" not in code:
-        hook_snippet = "\n  if (typeof currentQuestionData !== 'undefined') { await sauvegarderQuestionSupabase(currentQuestionData); }\n"
-        pattern = re.compile(r"(function\s+\w*[Aa]ppliquer\w*\s*\([^)]*\)\s*\{)")
-        if pattern.search(code):
-            code = pattern.sub(r"\1" + hook_snippet, code, count=1)
+def patch_quiz_files(project_folder):
+    if not os.path.isdir(project_folder):
+        print(f"المجلد غير موجود: {project_folder}")
+        return
 
-    with open(target_file, "w", encoding="utf-8") as f:
-        f.write(code)
+    updated_files = []
 
-    print(f"تم تحديث الملف بنجاح: {target_file}")
+    for root, _, files in os.walk(project_folder):
+        for fname in files:
+            if not fname.endswith((".js", ".html")):
+                continue
+
+            fpath = os.path.join(root, fname)
+            with open(fpath, "r", encoding="utf-8", errors="ignore") as f:
+                content = f.read()
+
+            # نستهدف الملفات التي تتعامل مع الكويز أو الأسئلة
+            if not re.search(r"(quiz|questions|chargerQuestionsDepuisSupabase)", content, re.IGNORECASE):
+                continue
+
+            modified = False
+
+            if "chargerQuestionsDepuisSupabase" not in content:
+                if fname.endswith(".js"):
+                    content = content + "\n\n" + SUPABASE_FETCH_HELPER + "\n"
+                    modified = True
+                elif fname.endswith(".html") and "</body>" in content:
+                    script_block = f"\n<script>\n{SUPABASE_FETCH_HELPER}\n</script>\n"
+                    content = content.replace("</body>", script_block + "</body>", 1)
+                    modified = True
+
+            if modified:
+                with open(fpath, "w", encoding="utf-8") as f:
+                    f.write(content)
+                updated_files.append(fpath)
+
+    if updated_files:
+        print("تمت إضافة دالة القراءة من Supabase إلى الملفات التالية:")
+        for p in updated_files:
+            print(" -", p)
+    else:
+        print("لم يتم تعديل أي ملف؛ تأكد من مسار المشروع أو أرسل كود تحميل الأسئلة في الكويز.")
 
 
 if __name__ == "__main__":
-    # بدّل المسار بمسار مجلد مشروعك الحقيقي على الحاسوب
+    # بدّل المسار بمسار مجلد مشروعك الحقيقي
     folder_path = r"C:\Users\mohamed\Documents\GitHub\Gestion-Notes-2026"
-    patch_app_js(folder_path)
+    patch_quiz_files(folder_path)
