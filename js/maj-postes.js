@@ -114,12 +114,18 @@
     }
   }
 
-  function openPrintWindow(app, title, htmlBody) {
+  function openPrintWindow(app, title, htmlBody, rowCount) {
     const win = window.open("", "_blank", "width=1280,height=850");
     if (!win) {
       app?.showToast?.("Autorisez les pop-ups pour exporter ou imprimer en PDF.");
       return;
     }
+
+    // Calcul automatique de la hauteur de ligne pour tenir sur UNE SEULE PAGE A4 paysage (~182mm utiles)
+    const count = Math.max(1, Number(rowCount) || 42);
+    const availableMm = 178;
+    const rowHeightMm = Math.min(5.2, Math.max(3.4, availableMm / (count + 2.2)));
+    const fontPx = rowHeightMm <= 4.0 ? 7.5 : 8.5;
 
     win.document.write(`
       <!DOCTYPE html>
@@ -128,33 +134,65 @@
         <meta charset="UTF-8" />
         <title>${title}</title>
         <style>
-          @page { size: A4 landscape; margin: 7mm; }
-          * { box-sizing: border-box; }
-          body { font-family: Arial, sans-serif; margin: 0; color: #0f172a; font-size: 9px; }
+          @page { size: A4 landscape; margin: 4mm 5mm; }
+          * {
+            box-sizing: border-box;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+          html, body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+            color: #0f172a;
+            font-size: ${fontPx}px;
+          }
           .print-head {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-bottom: 2px solid #1e3a6e;
-            padding-bottom: 4px;
-            margin-bottom: 6px;
+            border-bottom: 1.5px solid #1e3a6e;
+            padding-bottom: 2px;
+            margin-bottom: 3px;
           }
-          .print-head h1 { margin: 0; font-size: 13px; color: #1e3a6e; }
-          .print-head span { font-size: 10px; font-weight: 700; color: #334155; }
-          table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+          .print-head h1 { margin: 0; font-size: 11px; color: #1e3a6e; }
+          .print-head span { font-size: 9px; font-weight: 700; color: #334155; }
+          table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            page-break-inside: avoid;
+          }
+          tr {
+            height: ${rowHeightMm.toFixed(2)}mm;
+            page-break-inside: avoid;
+          }
           th, td {
-            border: 1px solid #64748b;
-            padding: 2px 2px;
+            border: 0.75px solid #64748b;
+            padding: 0 1px;
             text-align: center;
             overflow: hidden;
-            word-wrap: break-word;
+            white-space: nowrap;
+            line-height: 1;
           }
-          th { background: #1e3a6e; color: #ffffff; font-weight: 700; }
-          th.sub { background: #2b5298; font-size: 8px; }
-          td.left { text-align: left; padding-left: 4px; white-space: nowrap; text-overflow: ellipsis; }
-          td.chk-g { background: #bae6fd; font-weight: 700; color: #0369a1; }
-          td.chk-d { background: #fbcfe8; font-weight: 700; color: #9d174d; }
-          .cell-stu { font-size: 7.5px; line-height: 1.15; text-align: left; vertical-align: top; }
+          th { background: #1e3a6e; color: #ffffff; font-weight: 700; font-size: 8px; }
+          th.sub { background: #2b5298; font-size: 7px; }
+          td.left {
+            text-align: left;
+            padding-left: 3px;
+            text-overflow: ellipsis;
+            font-weight: 600;
+          }
+          td.chk-g { background: #bae6fd !important; font-weight: 700; color: #0369a1; }
+          td.chk-d { background: #fbcfe8 !important; font-weight: 700; color: #9d174d; }
+          .cell-stu {
+            font-size: 7px;
+            line-height: 1.12;
+            text-align: left;
+            vertical-align: top;
+            white-space: normal;
+            padding: 1px 2px;
+          }
           .grp-tag { font-weight: 700; color: #1e3a6e; }
         </style>
       </head>
@@ -227,9 +265,9 @@
       <table>
         <thead>
           <tr>
-            <th rowspan="2" style="width:24px;">N°</th>
-            <th rowspan="2" style="width:135px;">Nom &amp; Prénom</th>
-            <th rowspan="2" style="width:44px;">Poste</th>
+            <th rowspan="2" style="width:20px;">N°</th>
+            <th rowspan="2" style="width:125px;">Nom &amp; Prénom</th>
+            <th rowspan="2" style="width:38px;">Poste</th>
             ${thTop}
           </tr>
           <tr>${thSub}</tr>
@@ -238,7 +276,7 @@
       </table>
     `;
 
-    openPrintWindow(app, `Postes_${cls}`, htmlBody);
+    openPrintWindow(app, `Postes_${cls}`, htmlBody, students.length);
   }
 
   function exportAllClassesOneSheet(app) {
@@ -295,7 +333,7 @@
       <table>
         <thead>
           <tr>
-            <th style="width:58px;">Classe</th>
+            <th style="width:52px;">Classe</th>
             ${thPostes}
           </tr>
         </thead>
@@ -303,7 +341,7 @@
       </table>
     `;
 
-    openPrintWindow(app, "Plan_General_Postes_Toutes_Classes", htmlBody);
+    openPrintWindow(app, "Plan_General_Postes_Toutes_Classes", htmlBody, classes.length * 3.5);
   }
 
   function renderMajPostesGrid(app) {
