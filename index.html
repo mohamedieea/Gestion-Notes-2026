@@ -166,15 +166,15 @@
 
             <div class="control-group">
               <input type="file" id="input-single-xlsx" accept=".xlsx,.xls" hidden />
-              <button id="btn-import-single" class="btn-primary">Importer la classe (.xlsx)</button>
+              <button id="btn-import-single" class="btn-primary" data-pin-guard="1">🔒 Importer la classe (.xlsx)</button>
 
               <input type="file" id="input-multi-xlsx" accept=".xlsx,.xls" multiple hidden />
-              <button id="btn-import-multi" class="btn-secondary">Importer plusieurs fichiers</button>
+              <button id="btn-import-multi" class="btn-secondary" data-pin-guard="1">🔒 Importer plusieurs fichiers</button>
             </div>
 
             <div class="control-group">
-              <button id="btn-add-student-modal" class="btn-outline">+ Ajouter élève</button>
-              <button id="btn-clear-class" class="btn-danger">Vider la classe</button>
+              <button id="btn-add-student-modal" class="btn-outline" data-pin-guard="1">+ Ajouter élève</button>
+              <button id="btn-clear-class" class="btn-danger" data-pin-guard="1">🔒 Vider la classe</button>
             </div>
           </div>
 
@@ -219,7 +219,7 @@
             </div>
 
             <div class="control-group">
-              <button id="btn-save-notes" class="btn-primary">Enregistrer les notes</button>
+              <button id="btn-save-notes" class="btn-primary" data-pin-guard="1">🔒 Enregistrer les notes</button>
               <button id="btn-notes-export-massar" class="btn-secondary" style="background-color:#059669;">📤 Exporter Massar (.xlsx)</button>
             </div>
           </div>
@@ -597,7 +597,7 @@
           <div class="py-params-card">
             <div class="py-params-banner">Paramètres de l'Établissement &amp; Classes (TCSF-1 à TCSF-10)</div>
 
-            <form id="form-params" class="py-params-grid">
+            <form id="form-params" class="py-params-grid" data-pin-guard="1">
               <div class="py-params-left">
                 <div class="py-param-row"><label for="param-etablissement">Établissement :</label><input type="text" id="param-etablissement" class="py-param-input" required /></div>
                 <div class="py-param-row"><label for="param-matiere">Matière :</label><input type="text" id="param-matiere" class="py-param-input" required /></div>
@@ -612,11 +612,11 @@
               </div>
 
               <div class="py-params-actions-full">
-                <button type="submit" class="btn-primary">Appliquer et enregistrer</button>
+                <button type="submit" class="btn-primary">🔒 Appliquer et enregistrer</button>
                 <button type="button" id="btn-export-json" class="btn-secondary">💾 Sauvegarder JSON</button>
                 <input type="file" id="input-import-json" accept=".json" hidden />
-                <button type="button" id="btn-import-json" class="btn-outline">📂 Charger JSON</button>
-                <button type="button" id="btn-reset-demo" class="btn-danger">Réinitialiser (10 classes vides)</button>
+                <button type="button" id="btn-import-json" class="btn-outline" data-pin-guard="1">🔒 📂 Charger JSON</button>
+                <button type="button" id="btn-reset-demo" class="btn-danger" data-pin-guard="1">🔒 Réinitialiser (10 classes vides)</button>
               </div>
             </form>
           </div>
@@ -636,9 +636,9 @@
               <div class="py-param-row align-top"><label for="dict-contenu-textarea">Contenu :</label><textarea id="dict-contenu-textarea" class="py-param-textarea full" rows="4"></textarea></div>
 
               <div class="py-dict-buttons">
-                <button type="button" id="btn-dict-save-modif" class="btn-primary">Enregistrer la séance</button>
+                <button type="button" id="btn-dict-save-modif" class="btn-primary" data-pin-guard="1">🔒 Enregistrer la séance</button>
                 <button type="button" id="btn-dict-new" class="btn-outline">+ Nouvelle séance</button>
-                <button type="button" id="btn-dict-delete" class="btn-danger">Supprimer la séance</button>
+                <button type="button" id="btn-dict-delete" class="btn-danger" data-pin-guard="1">🔒 Supprimer la séance</button>
               </div>
             </div>
           </div>
@@ -653,7 +653,7 @@
         </header>
 
         <div class="card">
-          <form id="form-quiz-admin" class="ctk-form" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:14px;">
+          <form id="form-quiz-admin" class="ctk-form" data-pin-guard="1" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:14px;">
             <div class="form-row"><label for="qa-active">État de l'évaluation :</label><select id="qa-active" class="ctk-select"><option value="true">🟢 Activée (Visible aux élèves)</option><option value="false">🔴 Masquée (Fermée)</option></select></div>
             <div class="form-row"><label for="qa-titre">Titre de l'évaluation :</label><input type="text" id="qa-titre" class="ctk-input" value="Auto-évaluation Informatique (TC)" required /></div>
             <div class="form-row"><label for="qa-semestre">Semestre cible :</label><select id="qa-semestre" class="ctk-select"><option value="S1">Semestre 1 (S1)</option><option value="S2">Semestre 2 (S2)</option></select></div>
@@ -664,7 +664,7 @@
             <div class="form-row"><label for="qa-lien-quiz">Lien ou fichier du Quiz :</label><input type="text" id="qa-lien-quiz" class="ctk-input" value="www/systeme/index.html" placeholder="Ex: www/systeme/index.html" /></div>
 
             <div style="grid-column: 1 / -1; display:flex; gap:10px; align-items:center; margin-top:8px;">
-              <button type="submit" class="btn-primary">💾 Enregistrer et synchroniser (Cloud + Local)</button>
+              <button type="submit" class="btn-primary">🔒 💾 Enregistrer et synchroniser (Cloud + Local)</button>
               <a href="eleve.html" target="_blank" class="btn-outline" style="text-decoration:none;">👁️ Aperçu page Élève</a>
             </div>
           </form>
@@ -703,8 +703,8 @@
             </div>
 
             <div class="control-group">
-              <button type="button" id="btn-ctp-reset" class="btn-outline">Mise à zéro</button>
-              <button type="button" id="btn-ctp-save" class="btn-primary">💾 Enregistrer les notes</button>
+              <button type="button" id="btn-ctp-reset" class="btn-outline" data-pin-guard="1">🔒 Mise à zéro</button>
+              <button type="button" id="btn-ctp-save" class="btn-primary" data-pin-guard="1">🔒 💾 Enregistrer les notes</button>
             </div>
           </div>
 
@@ -735,12 +735,12 @@
   <div id="modal-add-student" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-box">
       <h3>Ajouter un élève manuellement</h3>
-      <form id="form-add-student" class="ctk-form">
+      <form id="form-add-student" class="ctk-form" data-pin-guard="1">
         <div class="form-row"><label for="stu-matricule">Code Massar</label><input type="text" id="stu-matricule" class="ctk-input" placeholder="Ex: C171123570" required /></div>
         <div class="form-row"><label for="stu-nom">Nom &amp; Prénom</label><input type="text" id="stu-nom" class="ctk-input" placeholder="Nom et Prénom de l'élève" required /></div>
         <div class="form-row"><label for="stu-date">Date de naissance</label><input type="date" id="stu-date" class="ctk-input" /></div>
         <div class="form-row"><label for="stu-groupe">Groupe TP</label><select id="stu-groupe" class="ctk-select"><option value="G1">Groupe 1 (G1 - Impairs)</option><option value="G2">Groupe 2 (G2 - Pairs)</option></select></div>
-        <div class="modal-actions"><button type="button" id="btn-close-modal" class="btn-outline">Annuler</button><button type="submit" class="btn-primary">Ajouter</button></div>
+        <div class="modal-actions"><button type="button" id="btn-close-modal" class="btn-outline">Annuler</button><button type="submit" class="btn-primary">🔒 Ajouter</button></div>
       </form>
     </div>
   </div>
@@ -784,7 +784,7 @@
       <textarea id="scan-extracted-textarea" rows="8" placeholder="Format : N° ou CodeMassar  Note (ex: 1  15.5)" style="width:100%; padding:8px; font-family:monospace; margin-bottom:12px;"></textarea>
       <div style="display:flex; justify-content:flex-end; gap:8px;">
         <button type="button" id="btn-scan-export-direct" style="padding:8px 12px; background:#2563eb; color:#fff; border:none; border-radius:6px; cursor:pointer;">Exporter Excel</button>
-        <button type="button" id="btn-apply-scan-notes" style="padding:8px 12px; background:#16a34a; color:#fff; border:none; border-radius:6px; cursor:pointer;">Injecter les notes</button>
+        <button type="button" id="btn-apply-scan-notes" data-pin-guard="1" style="padding:8px 12px; background:#16a34a; color:#fff; border:none; border-radius:6px; cursor:pointer;">🔒 Injecter les notes</button>
       </div>
     </div>
   </div>
@@ -887,34 +887,8 @@
         toggleSingleNoteBox(container, hide);
       }
 
-      function resetNumericInputs(scope) {
-        (scope || document).querySelectorAll("input[type='number']").forEach((inp) => {
-          inp.value = "";
-          inp.dispatchEvent(new Event("input", { bubbles: true }));
-          inp.dispatchEvent(new Event("change", { bubbles: true }));
-        });
-      }
-
-      function ensureResetButtons() {
-        document.querySelectorAll(".card-toolbar, .toolbar-controls").forEach((bar) => {
-          if (bar.querySelector(".btn-mise-a-zero")) return;
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "btn-mise-a-zero";
-          btn.textContent = "Mise à zéro";
-          btn.style.cssText = "margin-left:8px;padding:6px 12px;background:#475569;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:0.85rem;";
-          btn.addEventListener("click", () => {
-            const activeModal = Array.from(document.querySelectorAll(".modal, .modal-backdrop, [role='dialog']"))
-              .find((el) => !el.classList.contains("hidden") && getComputedStyle(el).display !== "none");
-            const scope = activeModal || bar.closest("section, .card") || document;
-            if (confirm("Réinitialiser les notes de cette vue ?")) resetNumericInputs(scope);
-          });
-          bar.appendChild(btn);
-        });
-      }
-
       function scan() {
-        ensureResetButtons();
+        document.querySelectorAll(".btn-mise-a-zero").forEach((el) => el.remove());
         document.querySelectorAll("select").forEach((sel) => {
           const opts = Array.from(sel.options).map((o) => norm(o.value + " " + o.textContent)).join("|");
           if (sel.id === "qa-colonne" || sel.id === "scan-target-field" || opts.includes("cahier")) {
@@ -934,12 +908,193 @@
     })();
   </script>
 
+<!-- GUARD_GLOBAL_PIN_START -->
+<script>
+(function () {
+  const DEFAULT_PIN = "2412";
+
+  function getExpectedPin() {
+    const inp = document.getElementById("param-password");
+    const val = inp && String(inp.value || "").trim();
+    return val || DEFAULT_PIN;
+  }
+
+  function askPin(label) {
+    const entered = window.prompt("Mot de passe requis (" + label + ") :");
+    if (entered === null) return false;
+    if (entered.trim() !== getExpectedPin()) {
+      window.alert("Mot de passe incorrect.");
+      return false;
+    }
+    return true;
+  }
+
+  function isActionDeleteButton(el) {
+    if (!el) return false;
+    if (el.classList.contains("btn-alerte-comportement") || el.dataset.gnAlerteBtn === "1") return false;
+    if (!el.closest("#classes-tbody")) return false;
+    const txt = (el.textContent || el.title || el.getAttribute("aria-label") || "").trim().toLowerCase();
+    return /suppr|del|retir|effac|✕|×|🗑/.test(txt) || el.classList.contains("btn-danger");
+  }
+
+  // Interception globale (capture phase) pour tous les boutons Supprimer de la colonne Actions
+  document.addEventListener(
+    "click",
+    function (e) {
+      const btn = e.target && e.target.closest("button, a, [role='button']");
+      if (!isActionDeleteButton(btn)) return;
+      if (btn.dataset.pinBypass === "1") {
+        btn.dataset.pinBypass = "";
+        return;
+      }
+      if (!askPin("Supprimer élève")) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
+      btn.dataset.pinBypass = "1";
+      setTimeout(() => { btn.dataset.pinBypass = ""; }, 0);
+    },
+    true
+  );
+
+  function guardClick(el, label) {
+    if (!el || el.dataset.pinGuardBound === "1") return;
+    el.dataset.pinGuardBound = "1";
+    el.addEventListener(
+      "click",
+      function (e) {
+        if (el.dataset.pinBypass === "1") {
+          el.dataset.pinBypass = "";
+          return;
+        }
+        if (!askPin(label)) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          return;
+        }
+        el.dataset.pinBypass = "1";
+        setTimeout(() => { el.dataset.pinBypass = ""; }, 0);
+      },
+      true
+    );
+  }
+
+  function guardFileInput(inputEl, label) {
+    if (!inputEl || inputEl.dataset.pinFileBound === "1") return;
+    inputEl.dataset.pinFileBound = "1";
+    inputEl.addEventListener(
+      "change",
+      function (e) {
+        if (!inputEl.files || !inputEl.files.length) return;
+        if (inputEl.dataset.pinFileOk === "1") {
+          inputEl.dataset.pinFileOk = "";
+          return;
+        }
+        if (!askPin(label)) {
+          inputEl.value = "";
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        }
+      },
+      true
+    );
+  }
+
+  function markDynamicDeleteButtons() {
+    document.querySelectorAll("#classes-tbody button, #classes-tbody a").forEach((btn) => {
+      if (isActionDeleteButton(btn) && !btn.dataset.pinLabeled) {
+        btn.dataset.pinLabeled = "1";
+        if (!btn.textContent.includes("🔒")) {
+          btn.textContent = "🔒 " + btn.textContent.trim();
+        }
+      }
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    const guardedButtons = [
+      ["btn-import-single", "Importer la classe"],
+      ["btn-import-multi", "Importer plusieurs classes"],
+      ["btn-import-json", "Charger JSON"],
+      ["btn-clear-class", "Vider la classe"],
+      ["btn-reset-demo", "Réinitialiser les classes"],
+      ["btn-dict-delete", "Supprimer la séance"],
+      ["btn-ctp-reset", "Mise à zéro"],
+      ["btn-save-notes", "Enregistrer les notes"],
+      ["btn-ctp-save", "Enregistrer les notes (Contrôle TP)"],
+      ["btn-dict-save-modif", "Enregistrer la séance"],
+      ["btn-apply-scan-notes", "Injecter les notes OCR"]
+    ];
+
+    guardedButtons.forEach(([id, label]) => {
+      const btn = document.getElementById(id);
+      if (btn) guardClick(btn, label);
+    });
+
+    [
+      ["input-single-xlsx", "Importer la classe"],
+      ["input-multi-xlsx", "Importer plusieurs classes"],
+      ["input-import-json", "Charger JSON"]
+    ].forEach(([inputId, label]) => {
+      const inp = document.getElementById(inputId);
+      if (inp) guardFileInput(inp, label);
+    });
+
+    const btnSingle = document.getElementById("btn-import-single");
+    const inpSingle = document.getElementById("input-single-xlsx");
+    if (btnSingle && inpSingle) {
+      btnSingle.addEventListener("click", () => { inpSingle.dataset.pinFileOk = "1"; });
+    }
+    const btnMulti = document.getElementById("btn-import-multi");
+    const inpMulti = document.getElementById("input-multi-xlsx");
+    if (btnMulti && inpMulti) {
+      btnMulti.addEventListener("click", () => { inpMulti.dataset.pinFileOk = "1"; });
+    }
+    const btnJson = document.getElementById("btn-import-json");
+    const inpJson = document.getElementById("input-import-json");
+    if (btnJson && inpJson) {
+      btnJson.addEventListener("click", () => { inpJson.dataset.pinFileOk = "1"; });
+    }
+
+    [
+      ["form-params", "Appliquer et enregistrer"],
+      ["form-quiz-admin", "Enregistrer et synchroniser"],
+      ["form-add-student", "Ajouter élève"]
+    ].forEach(([id, label]) => {
+      const form = document.getElementById(id);
+      if (!form) return;
+      form.addEventListener(
+        "submit",
+        function (e) {
+          if (form.dataset.pinBypass === "1") {
+            form.dataset.pinBypass = "";
+            return;
+          }
+          if (!askPin(label)) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            return;
+          }
+          form.dataset.pinBypass = "1";
+        },
+        true
+      );
+    });
+
+    markDynamicDeleteButtons();
+    const tbody = document.getElementById("classes-tbody");
+    if (tbody) {
+      new MutationObserver(markDynamicDeleteButtons).observe(tbody, { childList: true, subtree: true });
+    }
+  });
+})();
+</script>
+<!-- GUARD_GLOBAL_PIN_END -->
 
 <!-- CONTROLE_TP_SCRIPT_START -->
 <script>
 (function () {
-  const EVAL_KEYS = ["cc1", "cc2", "activite", "cahier", "cc3", "cc4"];
-
   function getAppClasses() {
     if (window.appData && Array.isArray(window.appData.classes)) return window.appData.classes;
     if (window.state && Array.isArray(window.state.classes)) return window.state.classes;
@@ -1131,7 +1286,10 @@
     });
 
     const saveBtn = document.getElementById("btn-save-notes");
-    if (saveBtn) saveBtn.click();
+    if (saveBtn) {
+      saveBtn.dataset.pinBypass = "1";
+      saveBtn.click();
+    }
   }
 
   document.addEventListener("DOMContentLoaded", () => {
