@@ -121,11 +121,10 @@
       return;
     }
 
-    // Calcul automatique de la hauteur de ligne pour tenir sur UNE SEULE PAGE A4 paysage (~182mm utiles)
     const count = Math.max(1, Number(rowCount) || 42);
     const availableMm = 178;
-    const rowHeightMm = Math.min(5.2, Math.max(3.4, availableMm / (count + 2.2)));
-    const fontPx = rowHeightMm <= 4.0 ? 7.5 : 8.5;
+    const rowHeightMm = Math.min(5.4, Math.max(3.4, availableMm / (count + 2.2)));
+    const fontPx = rowHeightMm <= 4.0 ? 7.6 : 8.6;
 
     win.document.write(`
       <!DOCTYPE html>
@@ -144,56 +143,94 @@
             margin: 0;
             padding: 0;
             font-family: Arial, sans-serif;
-            color: #0f172a;
+            color: #000000;
+            background: #ffffff;
             font-size: ${fontPx}px;
           }
           .print-head {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-bottom: 1.5px solid #1e3a6e;
+            border-bottom: 2px solid #000000;
             padding-bottom: 2px;
             margin-bottom: 3px;
           }
-          .print-head h1 { margin: 0; font-size: 11px; color: #1e3a6e; }
-          .print-head span { font-size: 9px; font-weight: 700; color: #334155; }
+          .print-head h1 { margin: 0; font-size: 11px; color: #000000; font-weight: 800; }
+          .print-head span { font-size: 9px; font-weight: 700; color: #000000; }
           table {
             width: 100%;
             border-collapse: collapse;
             table-layout: fixed;
             page-break-inside: avoid;
+            border: 1.2px solid #000000;
           }
           tr {
             height: ${rowHeightMm.toFixed(2)}mm;
             page-break-inside: avoid;
           }
           th, td {
-            border: 0.75px solid #64748b;
+            border: 0.9px solid #000000;
             padding: 0 1px;
             text-align: center;
             overflow: hidden;
             white-space: nowrap;
-            line-height: 1;
+            line-height: 1.05;
+            color: #000000;
           }
-          th { background: #1e3a6e; color: #ffffff; font-weight: 700; font-size: 8px; }
-          th.sub { background: #2b5298; font-size: 7px; }
+          th {
+            background: #000000;
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 8px;
+          }
+          th.sub {
+            background: #222222;
+            color: #ffffff;
+            font-size: 7.2px;
+          }
           td.left {
             text-align: left;
             padding-left: 3px;
             text-overflow: ellipsis;
-            font-weight: 600;
+            font-weight: 700;
+            color: #000000;
           }
-          td.chk-g { background: #bae6fd !important; font-weight: 700; color: #0369a1; }
-          td.chk-d { background: #fbcfe8 !important; font-weight: 700; color: #9d174d; }
+          td.cls-cell {
+            font-weight: 800;
+            background: #e5e7eb;
+            color: #000000;
+            border-right: 1.5px solid #000000;
+          }
+          td.chk-g {
+            background: #cbd5e1 !important;
+            font-weight: 900;
+            color: #000000 !important;
+          }
+          td.chk-d {
+            background: #e2e8f0 !important;
+            font-weight: 900;
+            color: #000000 !important;
+          }
           .cell-stu {
-            font-size: 7px;
-            line-height: 1.12;
+            font-size: 7.1px;
+            line-height: 1.15;
             text-align: left;
             vertical-align: top;
             white-space: normal;
             padding: 1px 2px;
+            color: #000000;
+            background: #ffffff;
           }
-          .grp-tag { font-weight: 700; color: #1e3a6e; }
+          .stu-line {
+            color: #000000;
+            border-bottom: 0.4px dashed #9ca3af;
+            padding: 0.5px 0;
+          }
+          .stu-line:last-child { border-bottom: none; }
+          .grp-tag {
+            font-weight: 900;
+            color: #000000;
+          }
         </style>
       </head>
       <body>
@@ -241,8 +278,8 @@
             const pCode = `P${n}`;
             const isG = curP === pCode && curS === 1;
             const isD = curP === pCode && curS === 2;
-            return `<td class="${isG ? "chk-g" : ""}">${isG ? "✓" : ""}</td>` +
-                   `<td class="${isD ? "chk-d" : ""}">${isD ? "✓" : ""}</td>`;
+            return `<td class="${isG ? "chk-g" : ""}">${isG ? "■" : ""}</td>` +
+                   `<td class="${isD ? "chk-d" : ""}">${isD ? "■" : ""}</td>`;
           })
           .join("");
 
@@ -310,7 +347,7 @@
             const list = byPoste.get(`P${n}`) || [];
             list.sort((a, b) => (a.grp + a.side).localeCompare(b.grp + b.side));
             const lines = list
-              .map((it) => `<div><span class="grp-tag">${it.grp}-${it.side}:</span> ${it.num}.${it.nom}</div>`)
+              .map((it) => `<div class="stu-line"><span class="grp-tag">${it.grp}-${it.side}:</span> ${it.num}.${it.nom}</div>`)
               .join("");
             return `<td class="cell-stu">${lines || "-"}</td>`;
           })
@@ -318,7 +355,7 @@
 
         return `
           <tr>
-            <td style="font-weight:700;background:#f1f5f9;">${cls}</td>
+            <td class="cls-cell">${cls}</td>
             ${cells}
           </tr>
         `;
@@ -333,7 +370,7 @@
       <table>
         <thead>
           <tr>
-            <th style="width:52px;">Classe</th>
+            <th style="width:54px;">Classe</th>
             ${thPostes}
           </tr>
         </thead>
