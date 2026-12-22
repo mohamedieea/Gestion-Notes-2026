@@ -2,6 +2,14 @@
   const DEFAULT_SEUIL_ABS = 3;
   const DEFAULT_SEUIL_MOY = 10;
 
+  function escapeHtml(val) {
+    return String(val ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
   function computeStudentMoyenne(stu, semKey) {
     const notesRoot = stu && stu.notes ? stu.notes : {};
     const n = notesRoot[semKey] || notesRoot.S1 || notesRoot;
@@ -71,7 +79,7 @@
       section.innerHTML = `
         <header class="view-header">
           <h2>Alertes Automatiques &amp; Convocations Parents</h2>
-          <p class="view-subtitle">Détection des absences répétées et moyennes faibles, avec impression directe de l'avertissement.</p>
+          <p class="view-subtitle">Détection des absences répétées et moyennes faibles, convocation parents et fiche surveillance générale.</p>
         </header>
 
         <div class="card">
@@ -111,7 +119,7 @@
                   <th>Absences</th>
                   <th>Moyenne</th>
                   <th>Motif</th>
-                  <th>Action</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody id="alerte-tbody"></tbody>
@@ -147,7 +155,7 @@
       <html lang="fr">
       <head>
         <meta charset="UTF-8" />
-        <title>Convocation Parent - ${stu.nom}</title>
+        <title>Convocation Parent - ${escapeHtml(stu.nom)}</title>
         <style>
           body { font-family: Arial, sans-serif; padding: 36px; color: #111827; line-height: 1.6; }
           .header { border-bottom: 2px solid #1e3a6e; padding-bottom: 12px; margin-bottom: 24px; }
@@ -158,22 +166,109 @@
       </head>
       <body>
         <div class="header">
-          <strong>${school}</strong><br />
-          Année scolaire : ${year} | Matière : Informatique | Enseignant : ${prof}
+          <strong>${escapeHtml(school)}</strong><br />
+          Année scolaire : ${escapeHtml(year)} | Matière : Informatique | Enseignant : ${escapeHtml(prof)}
         </div>
         <div class="title">AVERTISSEMENT / CONVOCATION DES PARENTS</div>
         <p>Madame, Monsieur le tuteur légal,</p>
-        <p>Nous vous informons que la situation scolaire de votre enfant mérite une attention particulière au titre du <strong>${semKey}</strong> :</p>
+        <p>Nous vous informons que la situation scolaire de votre enfant mérite une attention particulière au titre du <strong>${escapeHtml(semKey)}</strong> :</p>
         <div class="box">
-          <strong>Élève :</strong> ${stu.nom}<br />
-          <strong>Code Massar :</strong> ${stu.matricule || "-"}<br />
-          <strong>Classe :</strong> ${cls}<br />
-          <strong>Motif(s) :</strong> ${motifs.join(" et ") || "Suivi pédagogique"}
+          <strong>Élève :</strong> ${escapeHtml(stu.nom)}<br />
+          <strong>Code Massar :</strong> ${escapeHtml(stu.matricule || "-")}<br />
+          <strong>Classe :</strong> ${escapeHtml(cls)}<br />
+          <strong>Motif(s) :</strong> ${escapeHtml(motifs.join(" et ") || "Suivi pédagogique")}
         </div>
         <p>Nous vous invitons à prendre contact avec l'administration ou l'enseignant afin d'échanger sur les mesures de rattrapage.</p>
         <div class="sig">
           <div>Signature du parent / tuteur</div>
           <div>Signature de l'enseignant / Direction</div>
+        </div>
+        <script>window.onload = function () { window.print(); };</script>
+      </body>
+      </html>
+    `);
+    win.document.close();
+  }
+
+  function printSurveillanceReport(app, cls, semKey, stu, absCount, moy, motifComportement) {
+    const cfg = app?.appConfigService?.getConfig() || {};
+    const school = cfg.etablissement || "Lycée Ibn Al-Yassamine";
+    const prof = cfg.prof || "MOHAMED ELYAGAGOUBI";
+    const year = cfg.annee || "2026/2027";
+    const nowDate = new Date().toLocaleDateString("fr-FR");
+    const posteTxt = stu.poste
+      ? `${String(stu.poste).toUpperCase()}-${Number(stu.seat) === 2 ? "D" : "G"}`
+      : "-";
+
+    const win = window.open("", "_blank", "width=840,height=720");
+    if (!win) {
+      app?.showToast?.("Autorisez les pop-ups pour imprimer la fiche de surveillance.");
+      return;
+    }
+
+    win.document.write(`
+      <!DOCTYPE html>
+      <html lang="fr">
+      <head>
+        <meta charset="UTF-8" />
+        <title>Rapport Surveillance - ${escapeHtml(stu.nom)}</title>
+        <style>
+          body { font-family: Arial, sans-serif; padding: 32px; color: #000000; line-height: 1.55; }
+          .header { display: flex; justify-content: space-between; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 20px; font-size: 13px; }
+          .title { text-align: center; font-size: 18px; font-weight: 800; border: 2px solid #000; padding: 8px; margin: 16px 0 22px; background: #f1f5f9; }
+          .grid { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
+          .grid td { border: 1px solid #000; padding: 8px 10px; font-size: 13px; }
+          .label { font-weight: 700; width: 28%; background: #f8fafc; }
+          .zone { border: 1px solid #000; min-height: 110px; padding: 10px 12px; margin: 12px 0 20px; font-size: 13px; }
+          .sig { display: flex; justify-content: space-between; margin-top: 48px; font-size: 13px; }
+          .sig div { width: 30%; text-align: center; border-top: 1px solid #000; padding-top: 6px; }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <div>
+            <strong>${escapeHtml(school)}</strong><br />
+            À l'attention de : <strong>La Surveillance Générale (الحراسة العامة)</strong>
+          </div>
+          <div style="text-align:right;">
+            Date : <strong>${escapeHtml(nowDate)}</strong><br />
+            Année : ${escapeHtml(year)} (${escapeHtml(semKey)})
+          </div>
+        </div>
+
+        <div class="title">FICHE DE SIGNALEMENT — COMPORTEMENT &amp; DISCIPLINE</div>
+
+        <table class="grid">
+          <tr>
+            <td class="label">Nom &amp; Prénom</td>
+            <td><strong>${escapeHtml(stu.nom)}</strong></td>
+            <td class="label">Code Massar</td>
+            <td>${escapeHtml(stu.matricule || "-")}</td>
+          </tr>
+          <tr>
+            <td class="label">Classe</td>
+            <td><strong>${escapeHtml(cls)}</strong></td>
+            <td class="label">Poste TP</td>
+            <td>${escapeHtml(posteTxt)}</td>
+          </tr>
+          <tr>
+            <td class="label">Absences (${escapeHtml(semKey)})</td>
+            <td>${absCount} séance(s)</td>
+            <td class="label">Moyenne</td>
+            <td>${moy === null ? "-" : moy.toFixed(2) + "/20"}</td>
+          </tr>
+        </table>
+
+        <div><strong>Observations de l'enseignant (${escapeHtml(prof)}) :</strong></div>
+        <div class="zone">${escapeHtml(motifComportement || "Comportement perturbateur en séance / non-respect des consignes de la salle informatique.")}</div>
+
+        <div><strong>Suite réservée par la Surveillance Générale :</strong></div>
+        <div class="zone"></div>
+
+        <div class="sig">
+          <div>Enseignant<br /><em>Informatique</em></div>
+          <div>Surveillance Générale<br /><em>الحراسة العامة</em></div>
+          <div>Direction</div>
         </div>
         <script>window.onload = function () { window.print(); };</script>
       </body>
@@ -194,7 +289,7 @@
     const classes = app.appConfigService?.getConfig()?.classes || [];
     const prevCls = clsSel.value || document.getElementById("notes-class-select")?.value || classes[0] || "";
     clsSel.innerHTML = classes
-      .map((c) => `<option value="${c}" ${c === prevCls ? "selected" : ""}>${c}</option>`)
+      .map((c) => `<option value="${escapeHtml(c)}" ${c === prevCls ? "selected" : ""}>${escapeHtml(c)}</option>`)
       .join("");
 
     const cls = clsSel.value;
@@ -231,12 +326,15 @@
         ({ stu, idx, absCount, moy, reasons }) => `
         <tr>
           <td>${idx + 1}</td>
-          <td>${stu.matricule || "-"}</td>
-          <td>${stu.nom}</td>
+          <td>${escapeHtml(stu.matricule || "-")}</td>
+          <td>${escapeHtml(stu.nom)}</td>
           <td><strong>${absCount}</strong></td>
           <td>${moy === null ? "-" : moy.toFixed(2)}</td>
-          <td>${reasons.join(" | ")}</td>
-          <td><button type="button" class="btn-outline btn-alerte-print" data-mat="${stu.matricule}">📄 Convocation</button></td>
+          <td>${escapeHtml(reasons.join(" | "))}</td>
+          <td style="white-space:nowrap;">
+            <button type="button" class="btn-outline btn-alerte-print" data-mat="${escapeHtml(stu.matricule)}">📄 Convocation</button>
+            <button type="button" class="btn-outline btn-alerte-surv" data-mat="${escapeHtml(stu.matricule)}">🛡️ Surveillance</button>
+          </td>
         </tr>
       `
       )
@@ -246,6 +344,19 @@
       btn.addEventListener("click", () => {
         const item = flagged.find((f) => String(f.stu.matricule) === String(btn.dataset.mat));
         if (item) printConvocation(app, cls, semKey, item.stu, item.absCount, item.moy);
+      });
+    });
+
+    tbody.querySelectorAll(".btn-alerte-surv").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const item = flagged.find((f) => String(f.stu.matricule) === String(btn.dataset.mat));
+        if (!item) return;
+        const motif = window.prompt(
+          `Motif du rapport pour la Surveillance Générale (${item.stu.nom}) :`,
+          "Comportement perturbateur en TP / non-respect des consignes."
+        );
+        if (motif === null) return;
+        printSurveillanceReport(app, cls, semKey, item.stu, item.absCount, item.moy, motif);
       });
     });
   }
