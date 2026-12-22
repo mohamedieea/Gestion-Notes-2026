@@ -49,6 +49,8 @@
 
             <div class="control-group">
               <button type="button" id="btn-maj-postes-auto" class="btn-outline">Auto-attribuer (P1..P22)</button>
+              <button type="button" id="btn-maj-postes-print-one" class="btn-outline">🖨️ Imprimer cette classe</button>
+              <button type="button" id="btn-maj-postes-print-all" class="btn-outline">🖨️ Toutes les classes (1 page)</button>
               <button type="button" id="btn-maj-postes-save" class="btn-primary">💾 Enregistrer &amp; Actualiser</button>
             </div>
           </div>
@@ -110,6 +112,198 @@
         ? `${assignment.poste}-${Number(assignment.seat) === 2 ? "D" : "G"}`
         : "-";
     }
+  }
+
+  function openPrintWindow(app, title, htmlBody) {
+    const win = window.open("", "_blank", "width=1280,height=850");
+    if (!win) {
+      app?.showToast?.("Autorisez les pop-ups pour exporter ou imprimer en PDF.");
+      return;
+    }
+
+    win.document.write(`
+      <!DOCTYPE html>
+      <html lang="fr">
+      <head>
+        <meta charset="UTF-8" />
+        <title>${title}</title>
+        <style>
+          @page { size: A4 landscape; margin: 7mm; }
+          * { box-sizing: border-box; }
+          body { font-family: Arial, sans-serif; margin: 0; color: #0f172a; font-size: 9px; }
+          .print-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #1e3a6e;
+            padding-bottom: 4px;
+            margin-bottom: 6px;
+          }
+          .print-head h1 { margin: 0; font-size: 13px; color: #1e3a6e; }
+          .print-head span { font-size: 10px; font-weight: 700; color: #334155; }
+          table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+          th, td {
+            border: 1px solid #64748b;
+            padding: 2px 2px;
+            text-align: center;
+            overflow: hidden;
+            word-wrap: break-word;
+          }
+          th { background: #1e3a6e; color: #ffffff; font-weight: 700; }
+          th.sub { background: #2b5298; font-size: 8px; }
+          td.left { text-align: left; padding-left: 4px; white-space: nowrap; text-overflow: ellipsis; }
+          td.chk-g { background: #bae6fd; font-weight: 700; color: #0369a1; }
+          td.chk-d { background: #fbcfe8; font-weight: 700; color: #9d174d; }
+          .cell-stu { font-size: 7.5px; line-height: 1.15; text-align: left; vertical-align: top; }
+          .grp-tag { font-weight: 700; color: #1e3a6e; }
+        </style>
+      </head>
+      <body>
+        ${htmlBody}
+        <script>
+          window.onload = function () {
+            window.focus();
+            window.print();
+          };
+        </script>
+      </body>
+      </html>
+    `);
+    win.document.close();
+  }
+
+  function exportSingleClassMatrix(app) {
+    const cls = document.getElementById("maj-postes-classe")?.value;
+    const grp = document.getElementById("maj-postes-groupe")?.value || "ALL";
+    if (!cls || !app?.store) return;
+
+    const cfg = app.appConfigService?.getConfig() || {};
+    const school = cfg.etablissement || "Lycée Ibn Al-Yassamine";
+    const year = cfg.annee || "2026/2027";
+    const maxPostes = Math.max(MAX_POSTES_DEFAUT, Number(cfg.nb_postes_tp) || MAX_POSTES_DEFAUT);
+
+    const students = (app.store.getClassStudents(cls) || [])
+      .map((stu, idx) => ({ stu, idx }))
+      .filter(({ stu, idx }) => {
+        const stuGrp = stu.groupe || ((idx + 1) % 2 === 1 ? "G1" : "G2");
+        return grp === "ALL" || stuGrp === grp;
+      });
+
+    const posteNumbers = Array.from({ length: maxPostes }, (_, i) => i + 1);
+    const thTop = posteNumbers.map((n) => `<th colspan="2">P${n}</th>`).join("");
+    const thSub = posteNumbers.map(() => `<th class="sub">G</th><th class="sub">D</th>`).join("");
+
+    const rowsHtml = students
+      .map(({ stu, idx }) => {
+        const curP = stu.poste ? String(stu.poste).toUpperCase() : "";
+        const curS = Number(stu.seat) === 2 ? 2 : 1;
+        const badge = curP ? `${curP}-${curS === 2 ? "D" : "G"}` : "-";
+        const cells = posteNumbers
+          .map((n) => {
+            const pCode = `P${n}`;
+            const isG = curP === pCode && curS === 1;
+            const isD = curP === pCode && curS === 2;
+            return `<td class="${isG ? "chk-g" : ""}">${isG ? "✓" : ""}</td>` +
+                   `<td class="${isD ? "chk-d" : ""}">${isD ? "✓" : ""}</td>`;
+          })
+          .join("");
+
+        return `
+          <tr>
+            <td>${idx + 1}</td>
+            <td class="left">${stu.nom}</td>
+            <td><strong>${badge}</strong></td>
+            ${cells}
+          </tr>
+        `;
+      })
+      .join("");
+
+    const htmlBody = `
+      <div class="print-head">
+        <h1>Répartition des postes TP — Classe ${cls} (${grp === "ALL" ? "Tous les groupes" : grp})</h1>
+        <span>${school} | Année ${year}</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th rowspan="2" style="width:24px;">N°</th>
+            <th rowspan="2" style="width:135px;">Nom &amp; Prénom</th>
+            <th rowspan="2" style="width:44px;">Poste</th>
+            ${thTop}
+          </tr>
+          <tr>${thSub}</tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    `;
+
+    openPrintWindow(app, `Postes_${cls}`, htmlBody);
+  }
+
+  function exportAllClassesOneSheet(app) {
+    if (!app?.store || !app?.appConfigService) return;
+    const cfg = app.appConfigService.getConfig() || {};
+    const classes = cfg.classes || [];
+    const school = cfg.etablissement || "Lycée Ibn Al-Yassamine";
+    const year = cfg.annee || "2026/2027";
+    const maxPostes = Math.max(MAX_POSTES_DEFAUT, Number(cfg.nb_postes_tp) || MAX_POSTES_DEFAUT);
+    const posteNumbers = Array.from({ length: maxPostes }, (_, i) => i + 1);
+
+    const thPostes = posteNumbers.map((n) => `<th>P${n}</th>`).join("");
+
+    const rowsHtml = classes
+      .map((cls) => {
+        const students = app.store.getClassStudents(cls) || [];
+        const byPoste = new Map();
+        posteNumbers.forEach((n) => byPoste.set(`P${n}`, []));
+
+        students.forEach((stu, idx) => {
+          const p = stu.poste ? String(stu.poste).toUpperCase() : "";
+          if (!byPoste.has(p)) return;
+          const side = Number(stu.seat) === 2 ? "D" : "G";
+          const grp = stu.groupe || ((idx + 1) % 2 === 1 ? "G1" : "G2");
+          const shortNom = String(stu.nom || "").split(" ").slice(0, 2).join(" ");
+          byPoste.get(p).push({ side, grp, num: idx + 1, nom: shortNom });
+        });
+
+        const cells = posteNumbers
+          .map((n) => {
+            const list = byPoste.get(`P${n}`) || [];
+            list.sort((a, b) => (a.grp + a.side).localeCompare(b.grp + b.side));
+            const lines = list
+              .map((it) => `<div><span class="grp-tag">${it.grp}-${it.side}:</span> ${it.num}.${it.nom}</div>`)
+              .join("");
+            return `<td class="cell-stu">${lines || "-"}</td>`;
+          })
+          .join("");
+
+        return `
+          <tr>
+            <td style="font-weight:700;background:#f1f5f9;">${cls}</td>
+            ${cells}
+          </tr>
+        `;
+      })
+      .join("");
+
+    const htmlBody = `
+      <div class="print-head">
+        <h1>Plan Général des Postes Informatiques (P1 à P${maxPostes}) — Toutes les classes</h1>
+        <span>${school} | Année ${year}</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:58px;">Classe</th>
+            ${thPostes}
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    `;
+
+    openPrintWindow(app, "Plan_General_Postes_Toutes_Classes", htmlBody);
   }
 
   function renderMajPostesGrid(app) {
@@ -236,7 +430,6 @@
 
         const targetAssign = { poste: chk.dataset.poste, seat: Number(chk.dataset.seat) };
 
-        // Trouver un autre élève qui occupait déjà ce poste/côté
         const occupantRow = rows.find((r) => {
           if (r === activeRow) return false;
           const a = getRowAssignment(r);
@@ -330,6 +523,8 @@
       app.showToast("Attribution automatique P1..P22 appliquée (cliquez sur Enregistrer).");
     });
 
+    document.getElementById("btn-maj-postes-print-one")?.addEventListener("click", () => exportSingleClassMatrix(app));
+    document.getElementById("btn-maj-postes-print-all")?.addEventListener("click", () => exportAllClassesOneSheet(app));
     document.getElementById("btn-maj-postes-save")?.addEventListener("click", () => saveMajPostes(app));
 
     const origRefresh = app.refreshAllViews.bind(app);
