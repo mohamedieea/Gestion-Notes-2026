@@ -66,7 +66,6 @@
         <button type="button" id="btn-open-scan-modal" class="nav-btn" style="background:#0d9488; color:#fff; width:100%; padding:10px; margin-top:15px; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">
           📷 Scanner Document (OCR)
         </button>
-      
       </nav>
 
       <div class="sidebar-footer" style="display:flex; flex-direction:column; gap:7px;">
@@ -463,57 +462,32 @@
         <div class="card" style="background:#F4F1E8; border:1px solid #d6d0c0;">
           <div id="stats-subtabs-bar" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; border-bottom:2px solid #1E3A5F; padding-bottom:8px;">
             <button type="button" class="btn-primary stats-subtab-btn active" data-stats-tab="generales">
-1. Statistiques générales (إحصائيات عامة)
+              1. Statistiques générales (إحصائيات عامة)
             </button>
             <button type="button" class="btn-outline stats-subtab-btn" data-stats-tab="eleve">
-2. Statistiques d'élève (إحصائيات التلميذ)
+              2. Statistiques d'élève (إحصائيات التلميذ)
             </button>
             <button type="button" class="btn-outline stats-subtab-btn" data-stats-tab="classe">
-3. Statistiques de la classe (إحصائيات القسم)
+              3. Statistiques de la classe (إحصائيات القسم)
             </button>
           </div>
 
-          <!-- SOUS-ONGLET 1 : STATISTIQUES GÉNÉRALES -->
           <div id="stats-subtab-generales" class="stats-subtab-panel">
             <div class="card-toolbar wrap" style="margin-bottom:12px;">
               <div class="control-group" style="gap:18px; flex-wrap:wrap;">
-                <label style="font-weight:700; color:#001A70; cursor:pointer;">
-                  <input type="radio" name="stats-gen-sem" value="S1" checked /> الدورة 1 / Semestre 1
-                </label>
-                <label style="font-weight:700; color:#001A70; cursor:pointer;">
-                  <input type="radio" name="stats-gen-sem" value="S2" /> الدورة 2 / Semestre 2
-                </label>
-                <label style="font-weight:700; color:#001A70; cursor:pointer;">
-                  <input type="radio" name="stats-gen-sem" value="ALL" /> السنة كاملة / Tous (S1 &amp; S2)
-                </label>
+                <label style="font-weight:700; color:#001A70; cursor:pointer;"><input type="radio" name="stats-gen-sem" value="S1" checked /> الدورة 1 / Semestre 1</label>
+                <label style="font-weight:700; color:#001A70; cursor:pointer;"><input type="radio" name="stats-gen-sem" value="S2" /> الدورة 2 / Semestre 2</label>
+                <label style="font-weight:700; color:#001A70; cursor:pointer;"><input type="radio" name="stats-gen-sem" value="ALL" /> السنة كاملة / Tous (S1 &amp; S2)</label>
               </div>
             </div>
 
             <div class="kpi-grid" style="grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; margin-bottom:14px;">
-              <div class="kpi-card" style="background:#2E8B57; color:#fff;">
-                <span class="kpi-label" style="color:#fff;">مجموع التلاميذ / Total élèves</span>
-                <span class="kpi-value" id="gen-total-eleves" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px;">0</span>
-              </div>
-              <div class="kpi-card" style="background:#2E8B57; color:#fff;">
-                <span class="kpi-label" style="color:#fff;">أعلى معدل / Moyenne max</span>
-                <span class="kpi-value" id="gen-moy-max" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px;">0.00</span>
-              </div>
-              <div class="kpi-card" style="background:#2E8B57; color:#fff;">
-                <span class="kpi-label" style="color:#fff;">أدنى معدل / Moyenne min</span>
-                <span class="kpi-value" id="gen-moy-min" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px;">0.00</span>
-              </div>
-              <div class="kpi-card" style="background:#2E8B57; color:#fff;">
-                <span class="kpi-label" style="color:#fff;">معدل ≥ 10 / Admis (≥ 10)</span>
-                <span class="kpi-value" id="gen-sup-10" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px;">0</span>
-              </div>
-              <div class="kpi-card" style="background:#2E8B57; color:#fff;">
-                <span class="kpi-label" style="color:#fff;">معدل &lt; 10 / Non admis (&lt; 10)</span>
-                <span class="kpi-value" id="gen-inf-10" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px;">0</span>
-              </div>
-              <div class="kpi-card" style="background:#2E8B57; color:#fff;">
-                <span class="kpi-label" style="color:#fff;">المعدل العام ونسبة النجاح</span>
-                <span class="kpi-value" id="gen-moy-globale" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px;">0.00 / 20 (0%)</span>
-              </div>
+              <div class="kpi-card" style="background:#2E8B57; color:#fff;"><span class="kpi-label" style="color:#fff;">مجموع التلاميذ / Total élèves</span><span class="kpi-value" id="gen-total-eleves" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px;">0</span></div>
+              <div class="kpi-card" style="background:#2E8B57; color:#fff;"><span class="kpi-label" style="color:#fff;">أعلى معدل / Moyenne max</span><span class="kpi-value" id="gen-moy-max" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px;">0.00</span></div>
+              <div class="kpi-card" style="background:#2E8B57; color:#fff;"><span class="kpi-label" style="color:#fff;">أدنى معدل / Moyenne min</span><span class="kpi-value" id="gen-moy-min" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px;">0.00</span></div>
+              <div class="kpi-card" style="background:#2E8B57; color:#fff;"><span class="kpi-label" style="color:#fff;">معدل ≥ 10 / Admis (≥ 10)</span><span class="kpi-value" id="gen-sup-10" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px;">0</span></div>
+              <div class="kpi-card" style="background:#2E8B57; color:#fff;"><span class="kpi-label" style="color:#fff;">معدل &lt; 10 / Non admis (&lt; 10)</span><span class="kpi-value" id="gen-inf-10" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px;">0</span></div>
+              <div class="kpi-card" style="background:#2E8B57; color:#fff;"><span class="kpi-label" style="color:#fff;">المعدل العام ونسبة النجاح</span><span class="kpi-value" id="gen-moy-globale" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px;">0.00 / 20 (0%)</span></div>
             </div>
 
             <div style="background:#2E8B57; color:#fff; padding:10px; border-radius:8px;">
@@ -522,39 +496,26 @@
             </div>
           </div>
 
-          <!-- SOUS-ONGLET 2 : STATISTIQUES D'ÉLÈVE -->
           <div id="stats-subtab-eleve" class="stats-subtab-panel" style="display:none;">
             <div class="card-toolbar wrap" style="margin-bottom:12px;">
               <div class="control-group" style="flex-wrap:wrap; gap:10px;">
                 <label for="stats-eleve-class-select">القسم / Classe :</label>
                 <select id="stats-eleve-class-select" class="ctk-select"></select>
-
                 <label for="stats-eleve-sem-select">الدورة / Semestre :</label>
                 <select id="stats-eleve-sem-select" class="ctk-select">
                   <option value="S1">Semestre 1 (S1)</option>
                   <option value="S2">Semestre 2 (S2)</option>
                 </select>
-
                 <label for="stats-eleve-query">رقم التلميذ / N° ou Nom / Massar :</label>
                 <input type="text" id="stats-eleve-query" class="ctk-input" placeholder="Ex: 1 ou Nom ou C17..." style="width:170px;" />
-
                 <button type="button" id="btn-stats-eleve-search" class="btn-primary" style="background:#16a34a; border-color:#16a34a;">Ok / بحث</button>
               </div>
             </div>
 
             <div class="kpi-grid" style="grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:14px;">
-              <div class="kpi-card" style="background:#2E8B57; color:#fff;">
-                <span class="kpi-label" style="color:#fff;">التلميذ / Nom &amp; Prénom (N°)</span>
-                <span class="kpi-value" id="el-kpi-identite" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px; font-size:1rem;">-</span>
-              </div>
-              <div class="kpi-card" style="background:#2E8B57; color:#fff;">
-                <span class="kpi-label" style="color:#fff;">عدد الغيابات / Absences</span>
-                <span class="kpi-value" id="el-kpi-absences" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px; font-size:1rem;">0 séance(s)</span>
-              </div>
-              <div class="kpi-card" style="background:#2E8B57; color:#fff;">
-                <span class="kpi-label" style="color:#fff;">معدل التلميذ / Moyenne &amp; Rang</span>
-                <span class="kpi-value" id="el-kpi-moyenne" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px; font-size:1rem;">-</span>
-              </div>
+              <div class="kpi-card" style="background:#2E8B57; color:#fff;"><span class="kpi-label" style="color:#fff;">التلميذ / Nom &amp; Prénom (N°)</span><span class="kpi-value" id="el-kpi-identite" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px; font-size:1rem;">-</span></div>
+              <div class="kpi-card" style="background:#2E8B57; color:#fff;"><span class="kpi-label" style="color:#fff;">عدد الغيابات / Absences</span><span class="kpi-value" id="el-kpi-absences" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px; font-size:1rem;">0 séance(s)</span></div>
+              <div class="kpi-card" style="background:#2E8B57; color:#fff;"><span class="kpi-label" style="color:#fff;">معدل التلميذ / Moyenne &amp; Rang</span><span class="kpi-value" id="el-kpi-moyenne" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px; font-size:1rem;">-</span></div>
             </div>
 
             <div style="display:grid; grid-template-columns:2fr 1fr; gap:12px;">
@@ -569,40 +530,25 @@
             </div>
           </div>
 
-          <!-- SOUS-ONGLET 3 : STATISTIQUES DE LA CLASSE -->
           <div id="stats-subtab-classe" class="stats-subtab-panel" style="display:none;">
             <div class="card-toolbar wrap" style="margin-bottom:12px;">
               <div class="control-group" style="flex-wrap:wrap; gap:10px;">
                 <label for="stats-class-select">القسم / Classe :</label>
                 <select id="stats-class-select" class="ctk-select"></select>
-
                 <label for="stats-cls-sem-select">الدورة / Semestre :</label>
                 <select id="stats-cls-sem-select" class="ctk-select">
                   <option value="S1">Semestre 1 (S1)</option>
                   <option value="S2">Semestre 2 (S2)</option>
                 </select>
-
                 <button type="button" id="btn-stats-cls-ok" class="btn-primary" style="background:#16a34a; border-color:#16a34a;">Ok / عرض</button>
               </div>
             </div>
 
             <div class="kpi-grid four-cols" style="margin-bottom:14px;">
-              <div class="kpi-card">
-                <span class="kpi-label">Effectif évalué (عدد التلاميذ)</span>
-                <span class="kpi-value" id="stat-effectif">0</span>
-              </div>
-              <div class="kpi-card">
-                <span class="kpi-label">Moyenne de classe (معدل القسم)</span>
-                <span class="kpi-value" id="stat-moyenne">0.00</span>
-              </div>
-              <div class="kpi-card">
-                <span class="kpi-label">Note Max / Min (أعلى / أدنى معدل)</span>
-                <span class="kpi-value" id="stat-minmax">- / -</span>
-              </div>
-              <div class="kpi-card">
-                <span class="kpi-label">Taux de réussite ≥ 10 (نسبة النجاح)</span>
-                <span class="kpi-value" id="stat-taux">0%</span>
-              </div>
+              <div class="kpi-card"><span class="kpi-label">Effectif évalué (عدد التلاميذ)</span><span class="kpi-value" id="stat-effectif">0</span></div>
+              <div class="kpi-card"><span class="kpi-label">Moyenne de classe (معدل القسم)</span><span class="kpi-value" id="stat-moyenne">0.00</span></div>
+              <div class="kpi-card"><span class="kpi-label">Note Max / Min (أعلى / أدنى معدل)</span><span class="kpi-value" id="stat-minmax">- / -</span></div>
+              <div class="kpi-card"><span class="kpi-label">Taux de réussite ≥ 10 (نسبة النجاح)</span><span class="kpi-value" id="stat-taux">0%</span></div>
             </div>
 
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;">
@@ -633,9 +579,7 @@
 
           <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; padding-top:12px; border-top:1px solid #d6d0c0;">
             <button type="button" id="btn-stats-refresh" class="btn-outline">🔄 تحديث الإحصائيات / Actualiser</button>
-            <button type="button" id="btn-stats-export-xlsx" class="btn-primary" style="background:#eab308; color:#001A70; border-color:#ca8a04;">
-              📥 تصدير التقرير Excel / Exporter Bilan
-            </button>
+            <button type="button" id="btn-stats-export-xlsx" class="btn-primary" style="background:#eab308; color:#001A70; border-color:#ca8a04;">📥 تصدير التقرير Excel / Exporter Bilan</button>
             <button type="button" id="btn-print-bilan" class="btn-outline">🖨️ Imprimer le bilan</button>
           </div>
         </div>
@@ -649,33 +593,15 @@
 
             <form id="form-params" class="py-params-grid">
               <div class="py-params-left">
-                <div class="py-param-row">
-                  <label for="param-etablissement">Établissement :</label>
-                  <input type="text" id="param-etablissement" class="py-param-input" required />
-                </div>
-                <div class="py-param-row">
-                  <label for="param-matiere">Matière :</label>
-                  <input type="text" id="param-matiere" class="py-param-input" required />
-                </div>
-                <div class="py-param-row">
-                  <label for="param-prof">Enseignant :</label>
-                  <input type="text" id="param-prof" class="py-param-input" required />
-                </div>
-                <div class="py-param-row">
-                  <label for="param-annee">Année Scolaire :</label>
-                  <input type="text" id="param-annee" class="py-param-input" required />
-                </div>
-                <div class="py-param-row">
-                  <label for="param-password">Mot de passe TP :</label>
-                  <input type="password" id="param-password" class="py-param-input" placeholder="Par défaut : 2412" required />
-                </div>
+                <div class="py-param-row"><label for="param-etablissement">Établissement :</label><input type="text" id="param-etablissement" class="py-param-input" required /></div>
+                <div class="py-param-row"><label for="param-matiere">Matière :</label><input type="text" id="param-matiere" class="py-param-input" required /></div>
+                <div class="py-param-row"><label for="param-prof">Enseignant :</label><input type="text" id="param-prof" class="py-param-input" required /></div>
+                <div class="py-param-row"><label for="param-annee">Année Scolaire :</label><input type="text" id="param-annee" class="py-param-input" required /></div>
+                <div class="py-param-row"><label for="param-password">Mot de passe TP :</label><input type="password" id="param-password" class="py-param-input" placeholder="Par défaut : 2412" required /></div>
               </div>
 
               <div class="py-params-right">
-                <div class="py-param-row">
-                  <label for="param-nb-classes">Nombre de classes :</label>
-                  <input type="number" id="param-nb-classes" class="py-param-input-sm" min="1" max="15" value="10" />
-                </div>
+                <div class="py-param-row"><label for="param-nb-classes">Nombre de classes :</label><input type="number" id="param-nb-classes" class="py-param-input-sm" min="1" max="15" value="10" /></div>
                 <div class="py-classes-inputs-grid" id="py-classes-inputs-grid"></div>
               </div>
 
@@ -695,23 +621,13 @@
             <div class="py-dict-body">
               <div class="py-dict-top-row">
                 <label for="dict-filter-module">Module :</label>
-                <select id="dict-filter-module" class="py-param-select">
-                  <option value="ALL">Tous les modules</option>
-                </select>
-
+                <select id="dict-filter-module" class="py-param-select"><option value="ALL">Tous les modules</option></select>
                 <label for="dict-select-seance">Séance :</label>
                 <select id="dict-select-seance" class="py-param-select flex-grow"></select>
               </div>
 
-              <div class="py-param-row">
-                <label for="dict-titre-input">Titre / Intitulé :</label>
-                <input type="text" id="dict-titre-input" class="py-param-input full" />
-              </div>
-
-              <div class="py-param-row align-top">
-                <label for="dict-contenu-textarea">Contenu :</label>
-                <textarea id="dict-contenu-textarea" class="py-param-textarea full" rows="4"></textarea>
-              </div>
+              <div class="py-param-row"><label for="dict-titre-input">Titre / Intitulé :</label><input type="text" id="dict-titre-input" class="py-param-input full" /></div>
+              <div class="py-param-row align-top"><label for="dict-contenu-textarea">Contenu :</label><textarea id="dict-contenu-textarea" class="py-param-textarea full" rows="4"></textarea></div>
 
               <div class="py-dict-buttons">
                 <button type="button" id="btn-dict-save-modif" class="btn-primary">Enregistrer la séance</button>
@@ -732,58 +648,14 @@
 
         <div class="card">
           <form id="form-quiz-admin" class="ctk-form" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:14px;">
-            <div class="form-row">
-              <label for="qa-active">État de l'évaluation :</label>
-              <select id="qa-active" class="ctk-select">
-                <option value="true">🟢 Activée (Visible aux élèves)</option>
-                <option value="false">🔴 Masquée (Fermée)</option>
-              </select>
-            </div>
-
-            <div class="form-row">
-              <label for="qa-titre">Titre de l'évaluation :</label>
-              <input type="text" id="qa-titre" class="ctk-input" value="Auto-évaluation Informatique (TC)" required />
-            </div>
-
-            <div class="form-row">
-              <label for="qa-semestre">Semestre cible :</label>
-              <select id="qa-semestre" class="ctk-select">
-                <option value="S1">Semestre 1 (S1)</option>
-                <option value="S2">Semestre 2 (S2)</option>
-              </select>
-            </div>
-
-            <div class="form-row">
-              <label for="qa-colonne">Colonne cible des notes :</label>
-              <select id="qa-colonne" class="ctk-select">
-                <option value="activite">Activité (0.25)</option>
-                <option value="cc1">C1 (Contrôle 1)</option>
-                <option value="cc2">C2 (Contrôle 2)</option>
-                <option value="cahier">Cahier</option>
-                <option value="cc3">C3 (TP1)</option>
-                <option value="cc4">C4 (TP2)</option>
-              </select>
-            </div>
-
-            <div class="form-row">
-              <label for="qa-date-debut">Date &amp; Heure d'ouverture :</label>
-              <input type="datetime-local" id="qa-date-debut" class="ctk-input" />
-            </div>
-
-            <div class="form-row">
-              <label for="qa-date-fin">Date &amp; Heure de fermeture :</label>
-              <input type="datetime-local" id="qa-date-fin" class="ctk-input" />
-            </div>
-
-            <div class="form-row">
-              <label for="qa-max-essais">Nombre maximum d'essais :</label>
-              <input type="number" id="qa-max-essais" class="ctk-input" min="1" max="5" value="3" />
-            </div>
-
-            <div class="form-row">
-              <label for="qa-lien-quiz">Lien ou fichier du Quiz :</label>
-              <input type="text" id="qa-lien-quiz" class="ctk-input" value="www/systeme/index.html" placeholder="Ex: www/systeme/index.html" />
-            </div>
+            <div class="form-row"><label for="qa-active">État de l'évaluation :</label><select id="qa-active" class="ctk-select"><option value="true">🟢 Activée (Visible aux élèves)</option><option value="false">🔴 Masquée (Fermée)</option></select></div>
+            <div class="form-row"><label for="qa-titre">Titre de l'évaluation :</label><input type="text" id="qa-titre" class="ctk-input" value="Auto-évaluation Informatique (TC)" required /></div>
+            <div class="form-row"><label for="qa-semestre">Semestre cible :</label><select id="qa-semestre" class="ctk-select"><option value="S1">Semestre 1 (S1)</option><option value="S2">Semestre 2 (S2)</option></select></div>
+            <div class="form-row"><label for="qa-colonne">Colonne cible des notes :</label><select id="qa-colonne" class="ctk-select"><option value="activite">Activité (0.25)</option><option value="cc1">C1 (Contrôle 1)</option><option value="cc2">C2 (Contrôle 2)</option><option value="cahier">Cahier</option><option value="cc3">C3 (TP1)</option><option value="cc4">C4 (TP2)</option></select></div>
+            <div class="form-row"><label for="qa-date-debut">Date &amp; Heure d'ouverture :</label><input type="datetime-local" id="qa-date-debut" class="ctk-input" /></div>
+            <div class="form-row"><label for="qa-date-fin">Date &amp; Heure de fermeture :</label><input type="datetime-local" id="qa-date-fin" class="ctk-input" /></div>
+            <div class="form-row"><label for="qa-max-essais">Nombre maximum d'essais :</label><input type="number" id="qa-max-essais" class="ctk-input" min="1" max="5" value="3" /></div>
+            <div class="form-row"><label for="qa-lien-quiz">Lien ou fichier du Quiz :</label><input type="text" id="qa-lien-quiz" class="ctk-input" value="www/systeme/index.html" placeholder="Ex: www/systeme/index.html" /></div>
 
             <div style="grid-column: 1 / -1; display:flex; gap:10px; align-items:center; margin-top:8px;">
               <button type="submit" class="btn-primary">💾 Enregistrer et synchroniser (Cloud + Local)</button>
@@ -800,29 +672,11 @@
     <div class="modal-box">
       <h3>Ajouter un élève manuellement</h3>
       <form id="form-add-student" class="ctk-form">
-        <div class="form-row">
-          <label for="stu-matricule">Code Massar</label>
-          <input type="text" id="stu-matricule" class="ctk-input" placeholder="Ex: C171123570" required />
-        </div>
-        <div class="form-row">
-          <label for="stu-nom">Nom &amp; Prénom</label>
-          <input type="text" id="stu-nom" class="ctk-input" placeholder="Nom et Prénom de l'élève" required />
-        </div>
-        <div class="form-row">
-          <label for="stu-date">Date de naissance</label>
-          <input type="date" id="stu-date" class="ctk-input" />
-        </div>
-        <div class="form-row">
-          <label for="stu-groupe">Groupe TP</label>
-          <select id="stu-groupe" class="ctk-select">
-            <option value="G1">Groupe 1 (G1 - Impairs)</option>
-            <option value="G2">Groupe 2 (G2 - Pairs)</option>
-          </select>
-        </div>
-        <div class="modal-actions">
-          <button type="button" id="btn-close-modal" class="btn-outline">Annuler</button>
-          <button type="submit" class="btn-primary">Ajouter</button>
-        </div>
+        <div class="form-row"><label for="stu-matricule">Code Massar</label><input type="text" id="stu-matricule" class="ctk-input" placeholder="Ex: C171123570" required /></div>
+        <div class="form-row"><label for="stu-nom">Nom &amp; Prénom</label><input type="text" id="stu-nom" class="ctk-input" placeholder="Nom et Prénom de l'élève" required /></div>
+        <div class="form-row"><label for="stu-date">Date de naissance</label><input type="date" id="stu-date" class="ctk-input" /></div>
+        <div class="form-row"><label for="stu-groupe">Groupe TP</label><select id="stu-groupe" class="ctk-select"><option value="G1">Groupe 1 (G1 - Impairs)</option><option value="G2">Groupe 2 (G2 - Pairs)</option></select></div>
+        <div class="modal-actions"><button type="button" id="btn-close-modal" class="btn-outline">Annuler</button><button type="submit" class="btn-primary">Ajouter</button></div>
       </form>
     </div>
   </div>
@@ -835,14 +689,8 @@
         Entrez le mot de passe enseignant pour enregistrer définitivement les emplacements des élèves dans la base de données :
       </p>
       <form id="form-tp-password" class="ctk-form">
-        <div class="form-row">
-          <label for="tp-confirm-password-input">Mot de passe</label>
-          <input type="password" id="tp-confirm-password-input" class="ctk-input" placeholder="Entrez le mot de passe..." required />
-        </div>
-        <div class="modal-actions">
-          <button type="button" id="btn-cancel-tp-pwd" class="btn-outline">Annuler</button>
-          <button type="submit" class="btn-primary">Valider et Enregistrer</button>
-        </div>
+        <div class="form-row"><label for="tp-confirm-password-input">Mot de passe</label><input type="password" id="tp-confirm-password-input" class="ctk-input" placeholder="Entrez le mot de passe..." required /></div>
+        <div class="modal-actions"><button type="button" id="btn-cancel-tp-pwd" class="btn-outline">Annuler</button><button type="submit" class="btn-primary">Valider et Enregistrer</button></div>
       </form>
     </div>
   </div>
@@ -852,6 +700,8 @@
   <script src="js/data.js"></script>
   <script src="js/functions.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/maj-postes.js"></script>
+  <script src="js/alertes-parents.js"></script>
 
   <!-- MODAL SCANNER DOCUMENT (OCR) -->
   <div id="modal-scan-ocr" class="modal hidden" style="position:fixed; inset:0; background:rgba(0,0,0,0.55); display:none; align-items:center; justify-content:center; z-index:9999;">
@@ -861,28 +711,9 @@
         <button type="button" id="btn-close-scan-modal" style="border:none; background:#ef4444; color:#fff; padding:4px 10px; border-radius:5px; cursor:pointer;">✕</button>
       </div>
       <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:10px;">
-        <div>
-          <label style="font-size:12px; font-weight:600;">Classe</label>
-          <select id="scan-target-class" style="width:100%; padding:6px;"></select>
-        </div>
-        <div>
-          <label style="font-size:12px; font-weight:600;">Semestre</label>
-          <select id="scan-target-sem" style="width:100%; padding:6px;">
-            <option value="S1">Semestre 1</option>
-            <option value="S2">Semestre 2</option>
-          </select>
-        </div>
-        <div>
-          <label style="font-size:12px; font-weight:600;">Colonne</label>
-          <select id="scan-target-field" style="width:100%; padding:6px;">
-            <option value="cc1">C1</option>
-            <option value="cc2">C2</option>
-            <option value="activite">Activité</option>
-            <option value="cahier">Cahier</option>
-            <option value="cc3">C3 (TP1)</option>
-            <option value="cc4">C4 (TP2)</option>
-          </select>
-        </div>
+        <div><label style="font-size:12px; font-weight:600;">Classe</label><select id="scan-target-class" style="width:100%; padding:6px;"></select></div>
+        <div><label style="font-size:12px; font-weight:600;">Semestre</label><select id="scan-target-sem" style="width:100%; padding:6px;"><option value="S1">Semestre 1</option><option value="S2">Semestre 2</option></select></div>
+        <div><label style="font-size:12px; font-weight:600;">Colonne</label><select id="scan-target-field" style="width:100%; padding:6px;"><option value="cc1">C1</option><option value="cc2">C2</option><option value="activite">Activité</option><option value="cahier">Cahier</option><option value="cc3">C3 (TP1)</option><option value="cc4">C4 (TP2)</option></select></div>
       </div>
       <input type="file" id="input-scan-image" accept="image/*" style="margin-bottom:8px; width:100%;" />
       <div id="scan-status-bar" style="font-size:13px; color:#0f766e; margin-bottom:8px;"></div>
@@ -894,7 +725,7 @@
     </div>
   </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     (function () {
       const SUPABASE_URL = "https://jvmvzmexysifivrlmqfm.supabase.co";
@@ -914,9 +745,7 @@
 
       function unlockApp() {
         sessionStorage.setItem("site_unlocked", "1");
-        if (authScreen) {
-          authScreen.style.display = "none";
-        }
+        if (authScreen) authScreen.style.display = "none";
       }
 
       function checkPassword() {
@@ -928,14 +757,8 @@
         }
       }
 
-      if (sessionStorage.getItem("site_unlocked") === "1") {
-        unlockApp();
-      }
-
-      if (pwdBtn) {
-        pwdBtn.addEventListener("click", checkPassword);
-      }
-
+      if (sessionStorage.getItem("site_unlocked") === "1") unlockApp();
+      if (pwdBtn) pwdBtn.addEventListener("click", checkPassword);
       if (pwdInput) {
         pwdInput.addEventListener("keydown", function (e) {
           if (e.key === "Enter") {

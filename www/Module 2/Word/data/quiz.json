@@ -1,0 +1,307 @@
+{
+  "module": "Module 2",
+  "theme": "Word",
+  "total_questions": 25,
+  "questions": [
+    {
+      "id": 1,
+      "question": "ما هو برنامج معالجة النصوص (Logiciel de traitement de texte / Texteur)؟",
+      "options": [
+        "برنامج يسمح بإعداد وتنسيق وطباعة مستندات نصية",
+        "برنامج لتشغيل بطاقات الشبكة فقط",
+        "نظام تشغيل أساسي للحاسوب",
+        "محرك بحث على الإنترنت"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 2,
+      "question": "أي من البرامج التالية يُعد مثالاً على معالج نصوص؟",
+      "options": [
+        "Microsoft Word / OpenOffice Writer",
+        "Microsoft Excel",
+        "Windows Explorer",
+        "VLC Media Player"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 3,
+      "question": "ما المكونات الرئيسية لنافذة Microsoft Word 2010 المذكورة في الدرس؟",
+      "options": [
+        "الشريط (Le ruban)، منطقة التحرير (Zone de rédaction)، وشريط الحالة (Barre d'état)",
+        "شريط الصيغ وأوراق العمل (Feuil1)",
+        "شجرة الأقراص C وD وE",
+        "سلة المهملات ولوحة التحكم"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 4,
+      "question": "ماذا يعرض شريط الحالة (Barre d'état) أسفل نافذة Word؟",
+      "options": [
+        "رقم الصفحة، عدد الكلمات، اللغة، أوضاع العرض، والتكبير/التصغير (Zoom)",
+        "أسماء المجلدات في القرص الصلب",
+        "معادلات الجمع والمتوسط الحسابي",
+        "قائمة الطابعات المثبتة على الشبكة فقط"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 5,
+      "question": "عند إدخال النص في Word، كيف نبدأ فقرة جديدة؟",
+      "options": [
+        "بالضغط على مفتاح Entrée",
+        "بالضغط على مفتاح Espace عشر مرات",
+        "بإغلاق المستند وإعادة فتحه",
+        "بالنقر على زر الطباعة"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 6,
+      "question": "ما القاعدة الصحيحة للفصل بين الكلمات أثناء الرقن؟",
+      "options": [
+        "فصل الكلمات بمسافة واحدة فقط (un seul espace)",
+        "ترك سطر فارغ بين كل كلمتين",
+        "الضغط على Entrée بعد كل كلمة",
+        "عدم ترك أي مسافة"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 7,
+      "question": "كيف نحدد كلمة واحدة بسرعة في Word؟",
+      "options": [
+        "بالنقر المزدوج (Double-clic) على الكلمة",
+        "بالضغط على Alt + F4",
+        "بفتح قائمة Fichier",
+        "بتغيير حجم الخط"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 8,
+      "question": "كيف نحدد سطراً كاملاً عبر الهامش الأيسر؟",
+      "options": [
+        "بوضع المؤشر في الهامش الأيسر للسطر ثم النقر مرة واحدة",
+        "بالنقر الثلاثي داخل منتصف الكلمة",
+        "بالضغط على مفتاح Suppr",
+        "بتصغير نافذة البرنامج"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 9,
+      "question": "في تبويب Accueil، ضمن أي مجموعة نجد أزرار Couper وCopier وColler؟",
+      "options": [
+        "مجموعة Presse-papiers (الحافظة)",
+        "مجموعة Illustrations",
+        "مجموعة Arrière-plan de page",
+        "مجموعة Pages"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 10,
+      "question": "ماذا تعني الخطوط المتعرجة الحمراء والخضراء تحت الكلمات في Word؟",
+      "options": [
+        "الأحمر لأخطاء الإملاء والأخضر لأخطاء القواعد/النحو",
+        "الأحمر للنصوص المنسوخة والأخضر للنصوص المطبوعة",
+        "الأحمر للروابط والأخضر للجداول",
+        "لا تحمل أي معنى"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 11,
+      "question": "ما المستويات الهرمية الأربعة لتنظيم المستند المذكورة في الدرس؟",
+      "options": [
+        "Caractère، Paragraphe، Page، وSection",
+        "Ligne، Colonne، Cellule، وFeuille",
+        "Dossier، Fichier، Racine، وIcône",
+        "Titre، Tableau، Image، وGraphique"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 12,
+      "question": "أين نجد تنسيقات الخط (نوع الخط، الحجم، Gras، Italique، Souligné، اللون)؟",
+      "options": [
+        "في مجموعة Police ضمن تبويب Accueil (أو شريط الأدوات المصغر)",
+        "في مجموعة Tableaux ضمن تبويب Insertion",
+        "في سلة المهملات",
+        "في إعدادات الشاشة"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 13,
+      "question": "ما الفرق بين « Interligne » و« Espacement avant/après »؟",
+      "options": [
+        "Interligne هو التباعد بين أسطر الفقرة، وEspacement هو المسافة قبل أو بعد الفقرة",
+        "كلاهما يعني لون خلفية الصفحة",
+        "Interligne يخص الجداول فقط",
+        "Espacement يخص حجم الخط فقط"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 14,
+      "question": "ما أنواع المحاذاة (Alignements) للفقرات في Word؟",
+      "options": [
+        "À gauche، Centré، À droite، وJustifié",
+        "Haut، Bas، Diagonal، وCirculaire",
+        "Portrait وPaysage فقط",
+        "1.0 و1.5 وDouble فقط"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 15,
+      "question": "ما وظيفة أداة نسخ التنسيق (Reproduire la mise en forme / الفرشاة)؟",
+      "options": [
+        "نقل تنسيق الأحرف والفقرات من نص إلى نص آخر",
+        "حذف المستند نهائياً",
+        "إدراج جدول جديد",
+        "تغيير اسم الملف"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 16,
+      "question": "ما هي « الخلية (Cellule) » في جدول Word؟",
+      "options": [
+        "المنطقة المستطيلة الناتجة عن تقاطع سطر وعمود",
+        "هامش الصفحة العلوي",
+        "رأس الصفحة فقط",
+        "إطار الصورة"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 17,
+      "question": "من أي تبويب ندرج جدولاً أو صورة أو أشكالاً أو WordArt أو SmartArt؟",
+      "options": [
+        "تبويب Insertion",
+        "تبويب Révision",
+        "تبويب Affichage",
+        "تبويب Fichier فقط"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 18,
+      "question": "أي صيغ الصور التالية مدعومة في Word 2010 حسب الدرس؟",
+      "options": [
+        "JPG (JPEG)، PNG، BMP، وWMF",
+        "MP3 وMP4 فقط",
+        "XLSX وCSV فقط",
+        "EXE وBAT فقط"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 19,
+      "question": "عند تحديد صورة في Word، أي مجموعات تظهر تحت « Outils Image > Format »؟",
+      "options": [
+        "Ajuster، Style d'image، Organiser، وTaille",
+        "Formules، Fonctions، وGraphiques",
+        "Puces، Numérotation، وInterligne",
+        "Marges، Orientation، وColonnes"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 20,
+      "question": "ما خيارات اتجاه الورقة (Orientation) في إعداد الصفحة؟",
+      "options": [
+        "Portrait (عمودي) وPaysage (أفقي)",
+        "Gauche وDroite فقط",
+        "Normal وGras فقط",
+        "Zoom 100% و200% فقط"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 21,
+      "question": "أين يظهر رأس الصفحة (En-tête) وتذييلها (Pied de page)؟",
+      "options": [
+        "في الشريط العلوي والسفلي للصفحات",
+        "داخل الخلايا الحسابية فقط",
+        "في شريط المهام لنظام ويندوز",
+        "خارج حدود الورقة عند الطباعة"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 22,
+      "question": "متى نحتاج إلى استخدام المقاطع (Sections) في مستند Word؟",
+      "options": [
+        "عند الرغبة في ترقيم جزئي أو أعمدة متعددة أو رؤوس وتذييلات مختلفة في أجزاء من المستند",
+        "فقط عند تغيير لون الخط",
+        "فقط عند حفظ الملف بصيغة .txt",
+        "عند إغلاق البرنامج"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 23,
+      "question": "من أين نضيف حدود الصفحة (Bordures de page) في Word؟",
+      "options": [
+        "من مجموعة Arrière-plan de page في تبويب Mise en page",
+        "من مجموعة Presse-papiers في تبويب Accueil",
+        "من شريط الحالة السفلي",
+        "من نافذة البحث في ويندوز"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 24,
+      "question": "في النشاط التطبيقي 8، ما هي الهوامش المحددة للمستند؟",
+      "options": [
+        "يسار 2,5 سم، يمين 2,5 سم، أعلى 2 سم، أسفل 2 سم",
+        "يسار 1 سم، يمين 1 سم، أعلى 1 سم، أسفل 1 سم",
+        "يسار 5 سم، يمين 5 سم، أعلى 4 سم، أسفل 4 سم",
+        "بدون هوامش (0 سم)"
+      ],
+      "reponse": 0,
+      "points": 1
+    },
+    {
+      "id": 25,
+      "question": "كيف نصل إلى خيارات الطباعة (Imprimer) في Word؟",
+      "options": [
+        "بالنقر على قائمة Fichier ثم اختيار Imprimer",
+        "بالنقر المزدوج على سلة المهملات",
+        "بفتح مستكشف ويندوز",
+        "بالضغط على مفتاح Suppr"
+      ],
+      "reponse": 0,
+      "points": 1
+    }
+  ]
+}

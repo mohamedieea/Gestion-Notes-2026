@@ -1703,6 +1703,22 @@ Voulez-vous MODIFIER cette séance existante ?`
     document.getElementById("dict-titre-input").value = item ? item.titre : "";
     document.getElementById("dict-contenu-textarea").value = item ? item.contenu : "";
   }
+
+  renderQuizAdminForm() {
+    const cfg = (this.store && this.store.state && this.store.state.quiz_config) || {};
+    const setVal = (id, val) => {
+      const el = document.getElementById(id);
+      if (el && val !== undefined && val !== null) el.value = String(val);
+    };
+    setVal("qa-active", cfg.active === false ? "false" : "true");
+    setVal("qa-titre", cfg.titre || "Auto-évaluation Informatique (TC)");
+    setVal("qa-semestre", cfg.semestre || "S1");
+    setVal("qa-colonne", cfg.colonne || "activite");
+    setVal("qa-date-debut", cfg.date_debut || "");
+    setVal("qa-date-fin", cfg.date_fin || "");
+    setVal("qa-max-essais", cfg.max_essais || 3);
+    setVal("qa-lien-quiz", cfg.lien_quiz || "www/systeme/index.html");
+  }
 }
 
 document.addEventListener("DOMContentLoaded", () => {
