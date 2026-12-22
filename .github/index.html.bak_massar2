@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestion Notes – Lycée Ibn Al-Yassamine (ELYAAG)</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h1 class="app-title">Gestion Notes</h1>
+        <h2 class="school-name" id="sidebar-school">Lycée Ibn Al-Yassamine</h2>
+        <p class="meta-info" id="sidebar-meta-year">Année : 2026/2027 | Informatique</p>
+        <p class="meta-info" id="sidebar-meta-prof">Prof : ELYAAG</p>
+      </div>
+
+      <nav class="sidebar-nav" role="navigation" aria-label="Menu principal">
+        <button class="nav-btn active" data-tab="dashboard">
+          <span class="nav-icon">🏠</span>
+          <span>Tableau de Bord</span>
+        </button>
+        <button class="nav-btn" data-tab="classes">
+          <span class="nav-icon">📁</span>
+          <span>Gestion des Classes</span>
+        </button>
+        <button class="nav-btn" data-tab="notes">
+          <span class="nav-icon">📝</span>
+          <span>Saisie des Notes</span>
+        </button>
+        <button class="nav-btn" data-tab="cahier">
+          <span class="nav-icon">📖</span>
+          <span>Cahier de Texte &amp; Absences</span>
+        </button>
+        <button class="nav-btn" data-tab="tp">
+          <span class="nav-icon">🖥️</span>
+          <span>Suivi Pratique (Postes TP)</span>
+        </button>
+        <button class="nav-btn" data-tab="stats">
+          <span class="nav-icon">📊</span>
+          <span>Statistiques &amp; Bilans</span>
+        </button>
+        <button class="nav-btn" data-tab="params">
+          <span class="nav-icon">⚙️</span>
+          <span>Paramètres</span>
+        </button>
+        <button type="button" id="btn-open-scan-modal" class="nav-btn" style="background:#0d9488; color:#fff; width:100%; padding:10px; margin-top:15px; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">
+          📷 Scanner Document (OCR)
+        </button>
+      
+      </nav>
+
+      <div class="sidebar-footer" style="display:flex; flex-direction:column; gap:8px;">
+        <button id="btn-export-xlsx" class="btn-export">
+          <span>📥</span>
+          <span>Exporter Classeur (.xlsx)</span>
+        </button>
+        <button id="btn-export-massar-xlsx" class="btn-export" style="background-color:#059669; border-color:#34d399;">
+          <span>📤</span>
+          <span>Exporter pour Massar (.xlsx)</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <button id="mobile-menu-toggle" class="mobile-menu-btn" aria-label="Ouvrir le menu">☰ Menu</button>
+
+      <!-- 1. TABLEAU DE BORD -->
+      <section id="tab-dashboard" class="tab-panel active">
+        <header class="view-header">
+          <h2>Tableau de Bord — Accueil</h2>
+          <p class="view-subtitle" id="dash-subtitle">Lycée Ibn Al-Yassamine | Informatique | Prof : ELYAAG (2026/2027)</p>
+        </header>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Classes actives (importées)</span>
+            <span class="kpi-value" id="kpi-classes-count">0</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Effectif total des élèves</span>
+            <span class="kpi-value" id="kpi-students-count">0</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-toolbar wrap">
+            <h3>Consultation rapide d'une feuille de notes</h3>
+            <div class="toolbar-controls">
+              <select id="dash-class-select" class="ctk-select"></select>
+              <select id="dash-semester-select" class="ctk-select">
+                <option value="S1">Semestre 1</option>
+                <option value="S2">Semestre 2</option>
+              </select>
+              <button id="dash-btn-afficher" class="btn-primary">Afficher</button>
+            </div>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="ctk-table" id="dash-notes-table">
+              <thead>
+                <tr>
+                  <th>N°</th>
+                  <th>Code Massar</th>
+                  <th>Nom &amp; Prénom</th>
+                  <th>C1</th>
+                  <th>C2</th>
+                  <th>Activité (0.25)</th>
+                  <th>Cahier</th>
+                  <th>C3 (TP1)</th>
+                  <th>C4 (TP2)</th>
+                  <th>Moyenne</th>
+                </tr>
+              </thead>
+              <tbody id="dash-notes-tbody">
+                <tr>
+                  <td colspan="10" class="empty-row">Importez une classe puis cliquez sur « Afficher ».</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. GESTION DES CLASSES -->
+      <section id="tab-classes" class="tab-panel">
+        <header class="view-header">
+          <h2>Gestion des Classes — Importation directe des listes</h2>
+          <p class="view-subtitle">10 classes vierges configurées (TCSF-1 à TCSF-10) prêtes pour l'importation individuelle ou groupée.</p>
+        </header>
+
+        <div class="card">
+          <div class="card-toolbar wrap">
+            <div class="control-group">
+              <label for="classes-target-select">Classe cible :</label>
+              <select id="classes-target-select" class="ctk-select"></select>
+            </div>
+
+            <div class="control-group">
+              <input type="file" id="input-single-xlsx" accept=".xlsx,.xls" hidden />
+              <button id="btn-import-single" class="btn-primary">Importer la classe (.xlsx)</button>
+
+              <input type="file" id="input-multi-xlsx" accept=".xlsx,.xls" multiple hidden />
+              <button id="btn-import-multi" class="btn-secondary">Importer plusieurs fichiers</button>
+            </div>
+
+            <div class="control-group">
+              <button id="btn-add-student-modal" class="btn-outline">+ Ajouter élève</button>
+              <button id="btn-clear-class" class="btn-danger">Vider la classe</button>
+            </div>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="ctk-table" id="classes-table">
+              <thead>
+                <tr>
+                  <th>N°</th>
+                  <th>Classe</th>
+                  <th>Code Massar</th>
+                  <th>Nom &amp; Prénom</th>
+                  <th>Date Naiss.</th>
+                  <th>Groupe TP</th>
+                  <th>Poste (Haut/Bas)</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="classes-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. SAISIE DES NOTES -->
+      <section id="tab-notes" class="tab-panel">
+        <header class="view-header">
+          <h2>Saisie des Notes</h2>
+          <p class="view-subtitle">C1, C2, Activité (0.25), Cahier, C3 (TP1), C4 (TP2) — calcul automatique de la moyenne.</p>
+        </header>
+
+        <div class="card">
+          <div class="card-toolbar wrap">
+            <div class="control-group">
+              <label for="notes-class-select">Classe :</label>
+              <select id="notes-class-select" class="ctk-select"></select>
+
+              <label for="notes-semester-select">Semestre :</label>
+              <select id="notes-semester-select" class="ctk-select">
+                <option value="S1">Semestre 1</option>
+                <option value="S2">Semestre 2</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <button id="btn-save-notes" class="btn-primary">Enregistrer les notes</button>
+              <button id="btn-notes-export-massar" class="btn-secondary" style="background-color:#059669;">📤 Exporter Massar (.xlsx)</button>
+            </div>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="ctk-table" id="saisie-notes-table">
+              <thead>
+                <tr>
+                  <th>N°</th>
+                  <th>Code Massar</th>
+                  <th>Nom &amp; Prénom</th>
+                  <th>C1</th>
+                  <th>C2</th>
+                  <th>Activité (0.25)</th>
+                  <th>Cahier</th>
+                  <th>C3 (TP1)</th>
+                  <th>C4 (TP2)</th>
+                  <th>Moyenne</th>
+                </tr>
+              </thead>
+              <tbody id="saisie-notes-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. CAHIER DE TEXTES & ABSENCES -->
+      <section id="tab-cahier" class="tab-panel">
+        <fieldset class="py-fieldset">
+          <legend class="py-legend">Cahier de textes &amp; Absences (1 séance max / date)</legend>
+
+          <div class="py-cahier-workspace">
+            <div class="py-cahier-left">
+              <div class="py-top-selectors">
+                <label class="py-blue-label" for="cahier-semestre">Semestre:</label>
+                <select id="cahier-semestre" class="py-select-sm">
+                  <option value="1">1</option>
+                  <option value="2">2</option>
+                </select>
+
+                <label class="py-blue-label" for="cahier-classe">Classe:</label>
+                <select id="cahier-classe" class="py-select-md"></select>
+              </div>
+
+              <div class="py-section-block">
+                <div class="py-blue-underline-title">Liste des absents (N° &amp; Nom)</div>
+
+                <div class="py-abs-controls-grid">
+                  <div class="py-abs-col">
+                    <span class="py-blue-underline-sm">Ajouter / Retirer</span>
+                    <div class="py-plus-minus-row">
+                      <button type="button" id="btn-abs-plus" class="py-square-btn" title="Marquer les élèves sélectionnés absents">+</button>
+                      <button type="button" id="btn-abs-minus" class="py-square-btn" title="Retirer l'absence des élèves sélectionnés">-</button>
+                    </div>
+                  </div>
+                  <div class="py-abs-col">
+                    <button type="button" id="btn-abs-modifier-seance" class="py-link-btn">Dictionnaire séances</button>
+                  </div>
+                </div>
+
+                <div class="py-absents-nums-wrapper">
+                  <span class="py-zone-caption">N° des élèves absents (date sélectionnée) :</span>
+                  <div id="py-absents-nums-zone" class="py-absents-nums-zone">Aucun absent</div>
+                </div>
+
+                <div class="py-bonus-block">
+                  <div class="py-blue-underline-sm">Bonus</div>
+                  <div class="py-bonus-row">
+                    <select id="cahier-bonus-select" class="py-select-sm">
+                      <option value="">--</option>
+                      <option value="+0.5">+0.5</option>
+                      <option value="+1">+1</option>
+                      <option value="+1.5">+1.5</option>
+                      <option value="+2">+2</option>
+                      <option value="-0.5">-0.5</option>
+                      <option value="-1">-1</option>
+                    </select>
+                    <button type="button" id="btn-bonus-ok" class="py-link-btn">Ok</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="py-section-block">
+                <div class="py-blue-underline-title">Cahier de textes (SÉANCE)</div>
+                <div id="cahier-date-conflict-banner" class="py-conflict-banner hidden">
+                  ⚠️ Séance déjà enregistrée à cette date : mode <strong>Modification</strong> actif.
+                </div>
+
+                <div class="py-seance-selectors">
+                  <select id="cahier-filter-module" class="py-select-full">
+                    <option value="ALL">Tous les modules</option>
+                  </select>
+                  <select id="cahier-choose-seance" class="py-select-full">
+                    <option value="">-- Choisir la séance --</option>
+                  </select>
+                </div>
+
+                <textarea id="cahier-seance-preview" class="py-textarea-box" rows="3" placeholder="Détails de la séance sélectionnée ou à modifier..."></textarea>
+
+                <div class="py-added-seances-wrapper">
+                  <div class="py-added-seances-header">
+                    <span class="py-zone-caption">Séances de la session :</span>
+                    <button type="button" id="btn-annuler-vue-seances" class="py-mini-cancel-btn">Annuler</button>
+                  </div>
+                  <div id="py-added-seances-zone" class="py-added-seances-zone">Aucune séance</div>
+                </div>
+
+                <div class="py-vertical-buttons">
+                  <button type="button" id="btn-ajouter-cahier-journal" class="py-box-btn">Ajouter au Cahier<br />journal</button>
+                  <button type="button" id="btn-dernieres-seances" class="py-box-btn">Dernières<br />séances</button>
+                  <button type="button" id="btn-fermer-cahier" class="py-box-btn">Fermer</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="py-cahier-center">
+              <div class="py-selection-help">Sélection multiple : <strong>Clic</strong> (ajouter/retirer) ou <strong>Shift+Clic</strong> (plage)</div>
+              <div class="py-students-grid-2col" id="py-cahier-students-grid"></div>
+            </div>
+
+            <div class="py-cahier-right">
+              <button type="button" id="btn-charger-absences" class="py-pink-box-btn">Charger Absences</button>
+              <input type="date" id="py-cahier-date" class="py-pink-date-input" />
+
+              <div class="py-search-label">Chercher info élève (N° / Nom / Massar)</div>
+              <input type="text" id="py-search-student-input" class="py-pink-text-input" placeholder="Ex: 12 ou Nom..." />
+              <button type="button" id="btn-chercher-info" class="py-pink-box-btn">Chercher info</button>
+
+              <div id="py-student-info-result" class="py-info-box hidden"></div>
+
+              <button type="button" id="btn-cahier-retour" class="py-grey-box-btn">- RETOUR -</button>
+
+              <label class="py-salle-badge">
+                <input type="checkbox" id="chk-salle-matiere" checked />
+                <span>Salle Matière<br />Tronc Commun</span>
+              </label>
+            </div>
+          </div>
+
+          <div id="cahier-journal-drawer" class="py-journal-drawer">
+            <div class="py-journal-header">
+              <strong>Journal des séances enregistrées (1 séance par date)</strong>
+              <span id="cahier-journal-count">0 séance(s)</span>
+            </div>
+            <div class="table-wrapper">
+              <table class="ctk-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Sem.</th>
+                    <th>Classe</th>
+                    <th>Séance / Intitulé</th>
+                    <th>Contenu</th>
+                    <th>Absents (N°)</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="cahier-journal-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </fieldset>
+      </section>
+
+      <!-- 5. SUIVI PRATIQUE (POSTES TP) -->
+      <section id="tab-tp" class="tab-panel">
+        <div class="py-tp-board">
+          <div class="py-tp-top-status">
+            <span class="py-tp-hint"><strong>Tous</strong> = tous les élèves | <strong>G1</strong> = impairs (1, 3, 5...) | <strong>G2</strong> = pairs (2, 4, 6...). Glissez-déposez puis validez avec <strong>Enregistrer / Actualiser</strong> (mot de passe : <code>2412</code>).</span>
+            <span id="tp-unsaved-badge" class="py-unsaved-badge hidden">Modifications non enregistrées</span>
+          </div>
+
+          <div class="py-tp-room-grid" id="py-tp-room-grid"></div>
+
+          <div class="py-tp-quicknote-bar">
+            <div class="py-tp-note-box">
+              <span>Taper une note TP et clic sur</span>
+              <input type="number" step="0.25" min="0" max="20" id="tp-quick-note-val" class="py-mini-input" placeholder="Note" />
+              <button type="button" id="btn-tp-note-ok" class="py-link-btn">Ok</button>
+            </div>
+
+            <div class="py-tp-extra-stations" id="py-tp-extra-container"></div>
+          </div>
+
+          <div class="py-tp-bottom-panel">
+            <div class="py-tp-ctrl-box">
+              <div class="py-tp-ctrl-row">
+                <label class="py-blue-label" for="tp-semestre">Semestre:</label>
+                <select id="tp-semestre" class="py-select-sm">
+                  <option value="1">1</option>
+                  <option value="2">2</option>
+                </select>
+                <label class="py-blue-label" for="tp-classe">Classe:</label>
+                <select id="tp-classe" class="py-select-md"></select>
+              </div>
+              <div class="py-tp-ctrl-row">
+                <span class="py-blue-label">Groupe:</span>
+                <label class="py-radio-lbl"><input type="radio" name="tp-groupe-radio" value="ALL" checked /> Tous</label>
+                <label class="py-radio-lbl"><input type="radio" name="tp-groupe-radio" value="G1" /> G1 (Impairs)</label>
+                <label class="py-radio-lbl"><input type="radio" name="tp-groupe-radio" value="G2" /> G2 (Pairs)</label>
+              </div>
+              <div class="py-tp-ctrl-row">
+                <button type="button" id="btn-tp-regrouper" class="py-box-btn-sm">Regrouper</button>
+                <button type="button" id="btn-tp-journal" class="py-box-btn-sm">Journal tp</button>
+              </div>
+            </div>
+
+            <div class="py-tp-ctrl-box center-box">
+              <div class="py-tp-tabs-links">
+                <button type="button" id="btn-tp-goto-absences" class="py-link-btn">Absences</button>
+                <button type="button" id="btn-tp-goto-cahier" class="py-link-btn">Cahier de textes</button>
+              </div>
+              <div class="py-tp-center-actions">
+                <button type="button" id="btn-tp-ajouter-seance" class="py-box-btn-sm">Ajouter</button>
+                <button type="button" id="btn-tp-dernieres" class="py-box-btn-sm">Dernières<br />séances</button>
+                <div class="py-tp-module-col">
+                  <select id="tp-module-filter" class="py-select-full">
+                    <option value="ALL">Tous les modules</option>
+                  </select>
+                  <select id="tp-seance-select" class="py-select-full">
+                    <option value="">-- Choisir la séance --</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="py-tp-ctrl-box right-box">
+              <div class="py-tp-right-links">
+                <button type="button" id="btn-tp-permuter" class="py-link-btn">Permuter Deux élèves</button>
+                <button type="button" id="btn-tp-modifier-seance" class="py-link-btn">Modifier séance</button>
+                <button type="button" id="btn-tp-enregistrer" class="py-save-pwd-btn">🔒 Enregistrer / Actualiser</button>
+                <button type="button" id="btn-tp-retour" class="py-link-btn">&lt;- Retour</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. STATISTIQUES & BILANS -->
+      <section id="tab-stats" class="tab-panel">
+        <header class="view-header">
+          <h2>📊 الإحصائيات التربوية — Statistiques Scolaires (TCF)</h2>
+          <p class="view-subtitle">Statistiques générales (S1 / S2 / Tous), statistiques par élève et bilan détaillé par classe.</p>
+        </header>
+
+        <div class="card" style="background:#F4F1E8; border:1px solid #d6d0c0;">
+          <div id="stats-subtabs-bar" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; border-bottom:2px solid #1E3A5F; padding-bottom:8px;">
+            <button type="button" class="btn-primary stats-subtab-btn active" data-stats-tab="generales">
+              1. Statistiques générales (إحصائيات عامة)
+            </button>
+            <button type="button" class="btn-outline stats-subtab-btn" data-stats-tab="eleve">
+              2. Statistiques d'élève (إحصائيات التلميذ)
+            </button>
+            <button type="button" class="btn-outline stats-subtab-btn" data-stats-tab="classe">
+              3. Statistiques de la classe (إحصائيات القسم)
+            </button>
+          </div>
+
+          <!-- SOUS-ONGLET 1 : STATISTIQUES GÉNÉRALES -->
+          <div id="stats-subtab-generales" class="stats-subtab-panel">
+            <div class="card-toolbar wrap" style="margin-bottom:12px;">
+              <div class="control-group" style="gap:18px; flex-wrap:wrap;">
+                <label style="font-weight:700; color:#001A70; cursor:pointer;">
+                  <input type="radio" name="stats-gen-sem" value="S1" checked /> الدورة 1 / Semestre 1
+                </label>
+                <label style="font-weight:700; color:#001A70; cursor:pointer;">
+                  <input type="radio" name="stats-gen-sem" value="S2" /> الدورة 2 / Semestre 2
+                </label>
+                <label style="font-weight:700; color:#001A70; cursor:pointer;">
+                  <input type="radio" name="stats-gen-sem" value="ALL" /> السنة كاملة / Tous (S1 &amp; S2)
+                </label>
+              </div>
+            </div>
+
+            <div class="kpi-grid" style="grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; margin-bottom:14px;">
+              <div class="kpi-card" style="background:#2E8B57; color:#fff;">
+                <span class="kpi-label" style="color:#fff;">مجموع التلاميذ / Total élèves</span>
+                <span class="kpi-value" id="gen-total-eleves" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px;">0</span>
+              </div>
+              <div class="kpi-card" style="background:#2E8B57; color:#fff;">
+                <span class="kpi-label" style="color:#fff;">أعلى معدل / Moyenne max</span>
+                <span class="kpi-value" id="gen-moy-max" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px;">0.00</span>
+              </div>
+              <div class="kpi-card" style="background:#2E8B57; color:#fff;">
+                <span class="kpi-label" style="color:#fff;">أدنى معدل / Moyenne min</span>
+                <span class="kpi-value" id="gen-moy-min" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px;">0.00</span>
+              </div>
+              <div class="kpi-card" style="background:#2E8B57; color:#fff;">
+                <span class="kpi-label" style="color:#fff;">معدل ≥ 10 / Admis (≥ 10)</span>
+                <span class="kpi-value" id="gen-sup-10" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px;">0</span>
+              </div>
+              <div class="kpi-card" style="background:#2E8B57; color:#fff;">
+                <span class="kpi-label" style="color:#fff;">معدل &lt; 10 / Non admis (&lt; 10)</span>
+                <span class="kpi-value" id="gen-inf-10" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px;">0</span>
+              </div>
+              <div class="kpi-card" style="background:#2E8B57; color:#fff;">
+                <span class="kpi-label" style="color:#fff;">المعدل العام ونسبة النجاح</span>
+                <span class="kpi-value" id="gen-moy-globale" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px;">0.00 / 20 (0%)</span>
+              </div>
+            </div>
+
+            <div style="background:#2E8B57; color:#fff; padding:10px; border-radius:8px;">
+              <div style="font-weight:700; margin-bottom:6px;">ملخص الأقسام والدورتين — Synthèse par Classe (TCF)</div>
+              <pre id="gen-synthese-box" style="background:#D6F2FA; color:#001A70; padding:10px; border-radius:6px; margin:0; white-space:pre-wrap; font-family:'Segoe UI', sans-serif; font-weight:600; font-size:0.9rem;">Aucune donnée.</pre>
+            </div>
+          </div>
+
+          <!-- SOUS-ONGLET 2 : STATISTIQUES D'ÉLÈVE -->
+          <div id="stats-subtab-eleve" class="stats-subtab-panel" style="display:none;">
+            <div class="card-toolbar wrap" style="margin-bottom:12px;">
+              <div class="control-group" style="flex-wrap:wrap; gap:10px;">
+                <label for="stats-eleve-class-select">القسم / Classe :</label>
+                <select id="stats-eleve-class-select" class="ctk-select"></select>
+
+                <label for="stats-eleve-sem-select">الدورة / Semestre :</label>
+                <select id="stats-eleve-sem-select" class="ctk-select">
+                  <option value="S1">Semestre 1 (S1)</option>
+                  <option value="S2">Semestre 2 (S2)</option>
+                </select>
+
+                <label for="stats-eleve-query">رقم التلميذ / N° ou Nom / Massar :</label>
+                <input type="text" id="stats-eleve-query" class="ctk-input" placeholder="Ex: 1 ou Nom ou C17..." style="width:170px;" />
+
+                <button type="button" id="btn-stats-eleve-search" class="btn-primary" style="background:#16a34a; border-color:#16a34a;">Ok / بحث</button>
+              </div>
+            </div>
+
+            <div class="kpi-grid" style="grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:14px;">
+              <div class="kpi-card" style="background:#2E8B57; color:#fff;">
+                <span class="kpi-label" style="color:#fff;">التلميذ / Nom &amp; Prénom (N°)</span>
+                <span class="kpi-value" id="el-kpi-identite" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px; font-size:1rem;">-</span>
+              </div>
+              <div class="kpi-card" style="background:#2E8B57; color:#fff;">
+                <span class="kpi-label" style="color:#fff;">عدد الغيابات / Absences</span>
+                <span class="kpi-value" id="el-kpi-absences" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px; font-size:1rem;">0 séance(s)</span>
+              </div>
+              <div class="kpi-card" style="background:#2E8B57; color:#fff;">
+                <span class="kpi-label" style="color:#fff;">معدل التلميذ / Moyenne &amp; Rang</span>
+                <span class="kpi-value" id="el-kpi-moyenne" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px; font-size:1rem;">-</span>
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:2fr 1fr; gap:12px;">
+              <div style="background:#2E8B57; color:#fff; padding:10px; border-radius:8px;">
+                <div style="font-weight:700; margin-bottom:6px;">نقط التلميذ والترتيب — Notes d'élève &amp; Détails</div>
+                <pre id="el-details-box" style="background:#D6F2FA; color:#001A70; padding:10px; border-radius:6px; margin:0; white-space:pre-wrap; font-family:'Segoe UI', sans-serif; font-weight:600; font-size:0.9rem;">Sélectionnez une classe et saisissez un numéro d'élève, un nom ou un code Massar.</pre>
+              </div>
+              <div style="background:#2E8B57; color:#fff; padding:10px; border-radius:8px;">
+                <div style="font-weight:700; margin-bottom:6px;">سجل الغياب والحاسوب — Poste TP &amp; Dates</div>
+                <pre id="el-absences-box" style="background:#D6F2FA; color:#001A70; padding:10px; border-radius:6px; margin:0; white-space:pre-wrap; font-family:'Segoe UI', sans-serif; font-weight:600; font-size:0.9rem;">-</pre>
+              </div>
+            </div>
+          </div>
+
+          <!-- SOUS-ONGLET 3 : STATISTIQUES DE LA CLASSE -->
+          <div id="stats-subtab-classe" class="stats-subtab-panel" style="display:none;">
+            <div class="card-toolbar wrap" style="margin-bottom:12px;">
+              <div class="control-group" style="flex-wrap:wrap; gap:10px;">
+                <label for="stats-class-select">القسم / Classe :</label>
+                <select id="stats-class-select" class="ctk-select"></select>
+
+                <label for="stats-cls-sem-select">الدورة / Semestre :</label>
+                <select id="stats-cls-sem-select" class="ctk-select">
+                  <option value="S1">Semestre 1 (S1)</option>
+                  <option value="S2">Semestre 2 (S2)</option>
+                </select>
+
+                <button type="button" id="btn-stats-cls-ok" class="btn-primary" style="background:#16a34a; border-color:#16a34a;">Ok / عرض</button>
+              </div>
+            </div>
+
+            <div class="kpi-grid four-cols" style="margin-bottom:14px;">
+              <div class="kpi-card">
+                <span class="kpi-label">Effectif évalué (عدد التلاميذ)</span>
+                <span class="kpi-value" id="stat-effectif">0</span>
+              </div>
+              <div class="kpi-card">
+                <span class="kpi-label">Moyenne de classe (معدل القسم)</span>
+                <span class="kpi-value" id="stat-moyenne">0.00</span>
+              </div>
+              <div class="kpi-card">
+                <span class="kpi-label">Note Max / Min (أعلى / أدنى معدل)</span>
+                <span class="kpi-value" id="stat-minmax">- / -</span>
+              </div>
+              <div class="kpi-card">
+                <span class="kpi-label">Taux de réussite ≥ 10 (نسبة النجاح)</span>
+                <span class="kpi-value" id="stat-taux">0%</span>
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;">
+              <div style="background:#2E8B57; color:#fff; padding:10px; border-radius:8px;">
+                <div style="font-weight:700; margin-bottom:6px;">إحصائيات الغياب والأوائل بالقسم — Absences &amp; Top 3</div>
+                <pre id="cls-details-box" style="background:#D6F2FA; color:#001A70; padding:10px; border-radius:6px; margin:0; white-space:pre-wrap; font-family:'Segoe UI', sans-serif; font-weight:600; font-size:0.9rem;">-</pre>
+              </div>
+              <div style="background:#2E8B57; color:#fff; padding:10px; border-radius:8px;">
+                <div style="font-weight:700; margin-bottom:6px;">ملخص التقييم — Résumé Admis / Non Admis</div>
+                <pre id="cls-resume-box" style="background:#D6F2FA; color:#001A70; padding:10px; border-radius:6px; margin:0; white-space:pre-wrap; font-family:'Segoe UI', sans-serif; font-weight:600; font-size:0.9rem;">-</pre>
+              </div>
+            </div>
+
+            <div class="table-wrapper">
+              <table class="ctk-table">
+                <thead>
+                  <tr>
+                    <th>Tranche de notes</th>
+                    <th>Nombre d'élèves</th>
+                    <th>Pourcentage</th>
+                    <th>Répartition visuelle</th>
+                  </tr>
+                </thead>
+                <tbody id="stats-distribution-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; padding-top:12px; border-top:1px solid #d6d0c0;">
+            <button type="button" id="btn-stats-refresh" class="btn-outline">🔄 تحديث الإحصائيات / Actualiser</button>
+            <button type="button" id="btn-stats-export-xlsx" class="btn-primary" style="background:#eab308; color:#001A70; border-color:#ca8a04;">
+              📥 تصدير التقرير Excel / Exporter Bilan
+            </button>
+            <button type="button" id="btn-print-bilan" class="btn-outline">🖨️ Imprimer le bilan</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. PARAMÈTRES -->
+      <section id="tab-params" class="tab-panel">
+        <div class="py-params-container">
+          <div class="py-params-card">
+            <div class="py-params-banner">Paramètres de l'Établissement &amp; Classes (TCSF-1 à TCSF-10)</div>
+
+            <form id="form-params" class="py-params-grid">
+              <div class="py-params-left">
+                <div class="py-param-row">
+                  <label for="param-etablissement">Établissement :</label>
+                  <input type="text" id="param-etablissement" class="py-param-input" required />
+                </div>
+                <div class="py-param-row">
+                  <label for="param-matiere">Matière :</label>
+                  <input type="text" id="param-matiere" class="py-param-input" required />
+                </div>
+                <div class="py-param-row">
+                  <label for="param-prof">Enseignant :</label>
+                  <input type="text" id="param-prof" class="py-param-input" required />
+                </div>
+                <div class="py-param-row">
+                  <label for="param-annee">Année Scolaire :</label>
+                  <input type="text" id="param-annee" class="py-param-input" required />
+                </div>
+                <div class="py-param-row">
+                  <label for="param-password">Mot de passe TP :</label>
+                  <input type="password" id="param-password" class="py-param-input" placeholder="Par défaut : 2412" required />
+                </div>
+              </div>
+
+              <div class="py-params-right">
+                <div class="py-param-row">
+                  <label for="param-nb-classes">Nombre de classes :</label>
+                  <input type="number" id="param-nb-classes" class="py-param-input-sm" min="1" max="15" value="10" />
+                </div>
+                <div class="py-classes-inputs-grid" id="py-classes-inputs-grid"></div>
+              </div>
+
+              <div class="py-params-actions-full">
+                <button type="submit" class="btn-primary">Appliquer et enregistrer</button>
+                <button type="button" id="btn-export-json" class="btn-secondary">💾 Sauvegarder JSON</button>
+                <input type="file" id="input-import-json" accept=".json" hidden />
+                <button type="button" id="btn-import-json" class="btn-outline">📂 Charger JSON</button>
+                <button type="button" id="btn-reset-demo" class="btn-danger">Réinitialiser (10 classes vides)</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="py-params-card">
+            <div class="py-params-banner">Dictionnaire des Séances (Filtrer par Module — Sélectionner pour Modifier)</div>
+
+            <div class="py-dict-body">
+              <div class="py-dict-top-row">
+                <label for="dict-filter-module">Module :</label>
+                <select id="dict-filter-module" class="py-param-select">
+                  <option value="ALL">Tous les modules</option>
+                </select>
+
+                <label for="dict-select-seance">Séance :</label>
+                <select id="dict-select-seance" class="py-param-select flex-grow"></select>
+              </div>
+
+              <div class="py-param-row">
+                <label for="dict-titre-input">Titre / Intitulé :</label>
+                <input type="text" id="dict-titre-input" class="py-param-input full" />
+              </div>
+
+              <div class="py-param-row align-top">
+                <label for="dict-contenu-textarea">Contenu :</label>
+                <textarea id="dict-contenu-textarea" class="py-param-textarea full" rows="4"></textarea>
+              </div>
+
+              <div class="py-dict-buttons">
+                <button type="button" id="btn-dict-save-modif" class="btn-primary">Enregistrer la séance</button>
+                <button type="button" id="btn-dict-new" class="btn-outline">+ Nouvelle séance</button>
+                <button type="button" id="btn-dict-delete" class="btn-danger">Supprimer la séance</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODALE AJOUT ÉLÈVE -->
+  <div id="modal-add-student" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3>Ajouter un élève manuellement</h3>
+      <form id="form-add-student" class="ctk-form">
+        <div class="form-row">
+          <label for="stu-matricule">Code Massar</label>
+          <input type="text" id="stu-matricule" class="ctk-input" placeholder="Ex: C171123570" required />
+        </div>
+        <div class="form-row">
+          <label for="stu-nom">Nom &amp; Prénom</label>
+          <input type="text" id="stu-nom" class="ctk-input" placeholder="Nom et Prénom de l'élève" required />
+        </div>
+        <div class="form-row">
+          <label for="stu-date">Date de naissance</label>
+          <input type="date" id="stu-date" class="ctk-input" />
+        </div>
+        <div class="form-row">
+          <label for="stu-groupe">Groupe TP</label>
+          <select id="stu-groupe" class="ctk-select">
+            <option value="G1">Groupe 1 (G1 - Impairs)</option>
+            <option value="G2">Groupe 2 (G2 - Pairs)</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="btn-close-modal" class="btn-outline">Annuler</button>
+          <button type="submit" class="btn-primary">Ajouter</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE MOT DE PASSE ENREGISTREMENT TP (2412) -->
+  <div id="modal-tp-password" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3>🔒 Validation par mot de passe</h3>
+      <p style="font-size: 0.88rem; color: #475569; margin: 8px 0 12px;">
+        Entrez le mot de passe enseignant pour enregistrer définitivement les emplacements des élèves dans la base de données :
+      </p>
+      <form id="form-tp-password" class="ctk-form">
+        <div class="form-row">
+          <label for="tp-confirm-password-input">Mot de passe</label>
+          <input type="password" id="tp-confirm-password-input" class="ctk-input" placeholder="Entrez le mot de passe..." required />
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="btn-cancel-tp-pwd" class="btn-outline">Annuler</button>
+          <button type="submit" class="btn-primary">Valider et Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/functions.js"></script>
+  <script src="js/app.js"></script>
+
+  <!-- MODAL SCANNER DOCUMENT (OCR) -->
+  <div id="modal-scan-ocr" class="modal hidden" style="position:fixed; inset:0; background:rgba(0,0,0,0.55); display:none; align-items:center; justify-content:center; z-index:9999;">
+    <div style="background:#fff; padding:20px; border-radius:10px; width:92%; max-width:560px; box-shadow:0 10px 25px rgba(0,0,0,0.2);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="margin:0;">📷 Scanner Document (OCR)</h3>
+        <button type="button" id="btn-close-scan-modal" style="border:none; background:#ef4444; color:#fff; padding:4px 10px; border-radius:5px; cursor:pointer;">✕</button>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:10px;">
+        <div>
+          <label style="font-size:12px; font-weight:600;">Classe</label>
+          <select id="scan-target-class" style="width:100%; padding:6px;"></select>
+        </div>
+        <div>
+          <label style="font-size:12px; font-weight:600;">Semestre</label>
+          <select id="scan-target-sem" style="width:100%; padding:6px;">
+            <option value="S1">Semestre 1</option>
+            <option value="S2">Semestre 2</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:12px; font-weight:600;">Colonne</label>
+          <select id="scan-target-field" style="width:100%; padding:6px;">
+            <option value="cc1">C1</option>
+            <option value="cc2">C2</option>
+            <option value="activite">Activité</option>
+            <option value="cahier">Cahier</option>
+            <option value="cc3">C3 (TP1)</option>
+            <option value="cc4">C4 (TP2)</option>
+          </select>
+        </div>
+      </div>
+      <input type="file" id="input-scan-image" accept="image/*" style="margin-bottom:8px; width:100%;" />
+      <div id="scan-status-bar" style="font-size:13px; color:#0f766e; margin-bottom:8px;"></div>
+      <textarea id="scan-extracted-textarea" rows="8" placeholder="Format : N° ou CodeMassar  Note (ex: 1  15.5)" style="width:100%; padding:8px; font-family:monospace; margin-bottom:12px;"></textarea>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" id="btn-scan-export-direct" style="padding:8px 12px; background:#2563eb; color:#fff; border:none; border-radius:6px; cursor:pointer;">Exporter Excel</button>
+        <button type="button" id="btn-apply-scan-notes" style="padding:8px 12px; background:#16a34a; color:#fff; border:none; border-radius:6px; cursor:pointer;">Injecter les notes</button>
+      </div>
+    </div>
+  </div>
+</body>
+
+</html>

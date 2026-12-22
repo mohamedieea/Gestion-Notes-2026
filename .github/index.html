@@ -1,0 +1,1645 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestion Notes – Lycée Ibn Al-Yassamine (ELYAAG)</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+</head>
+<body>
+  <div id="auth-screen" style="position:fixed; inset:0; background:#111827; color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; z-index:99999;">
+    <h3>Accès sécurisé</h3>
+    <input id="pwd-input" type="password" placeholder="Mot de passe" style="padding:8px 12px; border-radius:6px; border:1px solid #4b5563; color:#111;" />
+    <button type="button" id="pwd-btn" style="padding:8px 16px; border-radius:6px; background:#2563eb; color:#fff; border:none; cursor:pointer;">Entrer</button>
+    <p id="pwd-error" style="color:#f87171; margin:0;"></p>
+    <div style="margin-top:14px; padding-top:12px; border-top:1px solid #374151; text-align:center;">
+      <a href="eleve.html" style="display:inline-block; padding:9px 18px; border-radius:6px; background:#10b981; color:#fff; text-decoration:none; font-weight:bold;">
+        🎓 Espace Élève (Auto-évaluation / Quiz)
+      </a>
+    </div>
+  </div>
+
+  <div class="app-container">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h1 class="app-title">Gestion Notes</h1>
+        <h2 class="school-name" id="sidebar-school">Lycée Ibn Al-Yassamine</h2>
+        <p class="meta-info" id="sidebar-meta-year">Année : 2026/2027 | Informatique</p>
+        <p class="meta-info" id="sidebar-meta-prof">Prof : ELYAAG</p>
+      </div>
+
+      <nav class="sidebar-nav" role="navigation" aria-label="Menu principal">
+        <button class="nav-btn active" data-tab="dashboard">
+          <span class="nav-icon">🏠</span>
+          <span>Tableau de Bord</span>
+        </button>
+        <button class="nav-btn" data-tab="classes">
+          <span class="nav-icon">📁</span>
+          <span>Gestion des Classes</span>
+        </button>
+        <button class="nav-btn" data-tab="notes">
+          <span class="nav-icon">📝</span>
+          <span>Saisie des Notes</span>
+        </button>
+        <button class="nav-btn" data-tab="cahier">
+          <span class="nav-icon">📖</span>
+          <span>Cahier de Texte &amp; Absences</span>
+        </button>
+        <button class="nav-btn" data-tab="tp">
+          <span class="nav-icon">🖥️</span>
+          <span>Suivi Pratique (Postes TP)</span>
+        </button>
+        <button class="nav-btn" data-tab="stats">
+          <span class="nav-icon">📊</span>
+          <span>Statistiques &amp; Bilans</span>
+        </button>
+        <button class="nav-btn" data-tab="quiz-admin">
+          <span class="nav-icon">🎯</span>
+          <span>Auto-évaluation (Quiz)</span>
+        </button>
+<!-- CONTROLE_TP_NAV_START -->
+        <button class="nav-btn" data-tab="controle-tp">
+          <span class="nav-icon">🧪</span>
+          <span>Contrôle TP</span>
+        </button>
+<!-- CONTROLE_TP_NAV_END -->
+        <button class="nav-btn" data-tab="params">
+          <span class="nav-icon">⚙️</span>
+          <span>Paramètres</span>
+        </button>
+        <button type="button" id="btn-open-scan-modal" class="nav-btn" style="background:#0d9488; color:#fff; width:100%; padding:10px; margin-top:15px; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">
+          📷 Scanner Document (OCR)
+        </button>
+      </nav>
+
+      <div class="sidebar-footer" style="display:flex; flex-direction:column; gap:7px;">
+        <button id="btn-export-xlsx" class="btn-export">
+          <span>📥</span>
+          <span>Exporter Classeur (.xlsx)</span>
+        </button>
+        <button id="btn-export-massar-selected" class="btn-export" style="background-color:#059669; border-color:#34d399; font-size:0.84rem;">
+          <span>📤</span>
+          <span>Massar : Classe choisie</span>
+        </button>
+        <button id="btn-export-massar-all" class="btn-export" style="background-color:#047857; border-color:#6ee7b7; font-size:0.84rem;">
+          <span>📚</span>
+          <span>Massar : Toutes les classes</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <button id="mobile-menu-toggle" class="mobile-menu-btn" aria-label="Ouvrir le menu">☰ Menu</button>
+
+      <!-- 1. TABLEAU DE BORD -->
+      <section id="tab-dashboard" class="tab-panel active">
+        <header class="view-header">
+          <h2>Tableau de Bord — Accueil</h2>
+          <p class="view-subtitle" id="dash-subtitle">Lycée Ibn Al-Yassamine | Informatique | Prof : ELYAAG (2026/2027)</p>
+        </header>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Classes actives (importées)</span>
+            <span class="kpi-value" id="kpi-classes-count">0</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Effectif total des élèves</span>
+            <span class="kpi-value" id="kpi-students-count">0</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-toolbar wrap">
+            <h3>Consultation rapide d'une feuille de notes</h3>
+            <div class="toolbar-controls">
+              <select id="dash-class-select" class="ctk-select"></select>
+              <select id="dash-semester-select" class="ctk-select">
+                <option value="S1">Semestre 1</option>
+                <option value="S2">Semestre 2</option>
+              </select>
+              <button id="dash-btn-afficher" class="btn-primary">Afficher</button>
+            </div>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="ctk-table" id="dash-notes-table">
+              <thead>
+                <tr>
+                  <th>N°</th>
+                  <th>Code Massar</th>
+                  <th>Nom &amp; Prénom</th>
+                  <th>C1</th>
+                  <th>C2</th>
+                  <th>Activité (0.25)</th>
+                  <th>Cahier</th>
+                  <th>C3 (TP1)</th>
+                  <th>C4 (TP2)</th>
+                  <th>Moyenne</th>
+                </tr>
+              </thead>
+              <tbody id="dash-notes-tbody">
+                <tr>
+                  <td colspan="10" class="empty-row">Importez une classe puis cliquez sur « Afficher ».</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. GESTION DES CLASSES -->
+      <section id="tab-classes" class="tab-panel">
+        <header class="view-header">
+          <h2>Gestion des Classes — Importation directe des listes</h2>
+          <p class="view-subtitle">10 classes vierges configurées (TCSF-1 à TCSF-10) prêtes pour l'importation individuelle ou groupée.</p>
+        </header>
+
+        <div class="card">
+          <div class="card-toolbar wrap">
+            <div class="control-group">
+              <label for="classes-target-select">Classe cible :</label>
+              <select id="classes-target-select" class="ctk-select"></select>
+            </div>
+
+            <div class="control-group">
+              <input type="file" id="input-single-xlsx" accept=".xlsx,.xls" hidden />
+              <button id="btn-import-single" class="btn-primary">Importer la classe (.xlsx)</button>
+
+              <input type="file" id="input-multi-xlsx" accept=".xlsx,.xls" multiple hidden />
+              <button id="btn-import-multi" class="btn-secondary">Importer plusieurs fichiers</button>
+            </div>
+
+            <div class="control-group">
+              <button id="btn-add-student-modal" class="btn-outline">+ Ajouter élève</button>
+              <button id="btn-clear-class" class="btn-danger">Vider la classe</button>
+            </div>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="ctk-table" id="classes-table">
+              <thead>
+                <tr>
+                  <th>N°</th>
+                  <th>Classe</th>
+                  <th>Code Massar</th>
+                  <th>Nom &amp; Prénom</th>
+                  <th>Date Naiss.</th>
+                  <th>Groupe TP</th>
+                  <th>Poste (Haut/Bas)</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="classes-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. SAISIE DES NOTES -->
+      <section id="tab-notes" class="tab-panel">
+        <header class="view-header">
+          <h2>Saisie des Notes</h2>
+          <p class="view-subtitle">C1, C2, Activité (0.25), Cahier, C3 (TP1), C4 (TP2) — calcul automatique de la moyenne.</p>
+        </header>
+
+        <div class="card">
+          <div class="card-toolbar wrap">
+            <div class="control-group">
+              <label for="notes-class-select">Classe :</label>
+              <select id="notes-class-select" class="ctk-select"></select>
+
+              <label for="notes-semester-select">Semestre :</label>
+              <select id="notes-semester-select" class="ctk-select">
+                <option value="S1">Semestre 1</option>
+                <option value="S2">Semestre 2</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <button id="btn-save-notes" class="btn-primary">Enregistrer les notes</button>
+              <button id="btn-notes-export-massar" class="btn-secondary" style="background-color:#059669;">📤 Exporter Massar (.xlsx)</button>
+            </div>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="ctk-table" id="saisie-notes-table">
+              <thead>
+                <tr>
+                  <th>N°</th>
+                  <th>Code Massar</th>
+                  <th>Nom &amp; Prénom</th>
+                  <th>C1</th>
+                  <th>C2</th>
+                  <th>Activité (0.25)</th>
+                  <th>Cahier</th>
+                  <th>C3 (TP1)</th>
+                  <th>C4 (TP2)</th>
+                  <th>Moyenne</th>
+                </tr>
+              </thead>
+              <tbody id="saisie-notes-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. CAHIER DE TEXTES & ABSENCES -->
+      <section id="tab-cahier" class="tab-panel">
+        <fieldset class="py-fieldset">
+          <legend class="py-legend">Cahier de textes &amp; Absences (1 séance max / date)</legend>
+
+          <div class="py-cahier-workspace">
+            <div class="py-cahier-left">
+              <div class="py-top-selectors">
+                <label class="py-blue-label" for="cahier-semestre">Semestre:</label>
+                <select id="cahier-semestre" class="py-select-sm">
+                  <option value="1">1</option>
+                  <option value="2">2</option>
+                </select>
+
+                <label class="py-blue-label" for="cahier-classe">Classe:</label>
+                <select id="cahier-classe" class="py-select-md"></select>
+              </div>
+
+              <div class="py-section-block">
+                <div class="py-blue-underline-title">Liste des absents (N° &amp; Nom)</div>
+
+                <div class="py-abs-controls-grid">
+                  <div class="py-abs-col">
+                    <span class="py-blue-underline-sm">Ajouter / Retirer</span>
+                    <div class="py-plus-minus-row">
+                      <button type="button" id="btn-abs-plus" class="py-square-btn" title="Marquer les élèves sélectionnés absents">+</button>
+                      <button type="button" id="btn-abs-minus" class="py-square-btn" title="Retirer l'absence des élèves sélectionnés">-</button>
+                    </div>
+                  </div>
+                  <div class="py-abs-col">
+                    <button type="button" id="btn-abs-modifier-seance" class="py-link-btn">Dictionnaire séances</button>
+                  </div>
+                </div>
+
+                <div class="py-absents-nums-wrapper">
+                  <span class="py-zone-caption">N° des élèves absents (date sélectionnée) :</span>
+                  <div id="py-absents-nums-zone" class="py-absents-nums-zone">Aucun absent</div>
+                </div>
+
+                <div class="py-bonus-block">
+                  <div class="py-blue-underline-sm">Bonus</div>
+                  <div class="py-bonus-row">
+                    <select id="cahier-bonus-select" class="py-select-sm">
+                      <option value="">--</option>
+                      <option value="+0.5">+0.5</option>
+                      <option value="+1">+1</option>
+                      <option value="+1.5">+1.5</option>
+                      <option value="+2">+2</option>
+                      <option value="-0.5">-0.5</option>
+                      <option value="-1">-1</option>
+                    </select>
+                    <button type="button" id="btn-bonus-ok" class="py-link-btn">Ok</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="py-section-block">
+                <div class="py-blue-underline-title">Cahier de textes (SÉANCE)</div>
+                <div id="cahier-date-conflict-banner" class="py-conflict-banner hidden">
+                  ⚠️ Séance déjà enregistrée à cette date : mode <strong>Modification</strong> actif.
+                </div>
+
+                <div class="py-seance-selectors">
+                  <select id="cahier-filter-module" class="py-select-full">
+                    <option value="ALL">Tous les modules</option>
+                  </select>
+                  <select id="cahier-choose-seance" class="py-select-full">
+                    <option value="">-- Choisir la séance --</option>
+                  </select>
+                </div>
+
+                <textarea id="cahier-seance-preview" class="py-textarea-box" rows="3" placeholder="Détails de la séance sélectionnée ou à modifier..."></textarea>
+
+                <div class="py-added-seances-wrapper">
+                  <div class="py-added-seances-header">
+                    <span class="py-zone-caption">Séances de la session :</span>
+                    <button type="button" id="btn-annuler-vue-seances" class="py-mini-cancel-btn">Annuler</button>
+                  </div>
+                  <div id="py-added-seances-zone" class="py-added-seances-zone">Aucune séance</div>
+                </div>
+
+                <div class="py-vertical-buttons">
+                  <button type="button" id="btn-ajouter-cahier-journal" class="py-box-btn">Ajouter au Cahier<br />journal</button>
+                  <button type="button" id="btn-dernieres-seances" class="py-box-btn">Dernières<br />séances</button>
+                  <button type="button" id="btn-fermer-cahier" class="py-box-btn">Fermer</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="py-cahier-center">
+              <div class="py-selection-help">Sélection multiple : <strong>Clic</strong> (ajouter/retirer) ou <strong>Shift+Clic</strong> (plage)</div>
+              <div class="py-students-grid-2col" id="py-cahier-students-grid"></div>
+            </div>
+
+            <div class="py-cahier-right">
+              <button type="button" id="btn-charger-absences" class="py-pink-box-btn">Charger Absences</button>
+              <input type="date" id="py-cahier-date" class="py-pink-date-input" />
+
+              <div class="py-search-label">Chercher info élève (N° / Nom / Massar)</div>
+              <input type="text" id="py-search-student-input" class="py-pink-text-input" placeholder="Ex: 12 ou Nom..." />
+              <button type="button" id="btn-chercher-info" class="py-pink-box-btn">Chercher info</button>
+
+              <div id="py-student-info-result" class="py-info-box hidden"></div>
+
+              <button type="button" id="btn-cahier-retour" class="py-grey-box-btn">- RETOUR -</button>
+
+              <label class="py-salle-badge">
+                <input type="checkbox" id="chk-salle-matiere" checked />
+                <span>Salle Matière<br />Tronc Commun</span>
+              </label>
+            </div>
+          </div>
+
+          <div id="cahier-journal-drawer" class="py-journal-drawer">
+            <div class="py-journal-header">
+              <strong>Journal des séances enregistrées (1 séance par date)</strong>
+              <span id="cahier-journal-count">0 séance(s)</span>
+            </div>
+            <div class="table-wrapper">
+              <table class="ctk-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Sem.</th>
+                    <th>Classe</th>
+                    <th>Séance / Intitulé</th>
+                    <th>Contenu</th>
+                    <th>Absents (N°)</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="cahier-journal-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </fieldset>
+      </section>
+
+      <!-- 5. SUIVI PRATIQUE (POSTES TP) -->
+      <section id="tab-tp" class="tab-panel">
+        <div class="py-tp-board">
+          <div class="py-tp-top-status">
+            <span class="py-tp-hint"><strong>Tous</strong> = tous les élèves | <strong>G1</strong> = impairs (1, 3, 5...) | <strong>G2</strong> = pairs (2, 4, 6...). Glissez-déposez puis validez avec <strong>Enregistrer / Actualiser</strong> (mot de passe : <code>2412</code>).</span>
+            <span id="tp-unsaved-badge" class="py-unsaved-badge hidden">Modifications non enregistrées</span>
+          </div>
+
+          <div class="py-tp-room-grid" id="py-tp-room-grid"></div>
+
+          <div class="py-tp-quicknote-bar">
+            <div class="py-tp-note-box">
+              <span>Taper une note TP et clic sur</span>
+              <input type="number" step="0.25" min="0" max="20" id="tp-quick-note-val" class="py-mini-input" placeholder="Note" />
+              <button type="button" id="btn-tp-note-ok" class="py-link-btn">Ok</button>
+            </div>
+
+            <div class="py-tp-extra-stations" id="py-tp-extra-container"></div>
+          </div>
+
+          <div class="py-tp-bottom-panel">
+            <div class="py-tp-ctrl-box">
+              <div class="py-tp-ctrl-row">
+                <label class="py-blue-label" for="tp-semestre">Semestre:</label>
+                <select id="tp-semestre" class="py-select-sm">
+                  <option value="1">1</option>
+                  <option value="2">2</option>
+                </select>
+                <label class="py-blue-label" for="tp-classe">Classe:</label>
+                <select id="tp-classe" class="py-select-md"></select>
+              </div>
+              <div class="py-tp-ctrl-row">
+                <span class="py-blue-label">Groupe:</span>
+                <label class="py-radio-lbl"><input type="radio" name="tp-groupe-radio" value="ALL" checked /> Tous</label>
+                <label class="py-radio-lbl"><input type="radio" name="tp-groupe-radio" value="G1" /> G1 (Impairs)</label>
+                <label class="py-radio-lbl"><input type="radio" name="tp-groupe-radio" value="G2" /> G2 (Pairs)</label>
+              </div>
+              <div class="py-tp-ctrl-row">
+                <button type="button" id="btn-tp-regrouper" class="py-box-btn-sm">Regrouper</button>
+                <button type="button" id="btn-tp-journal" class="py-box-btn-sm">Journal tp</button>
+              </div>
+            </div>
+
+            <div class="py-tp-ctrl-box center-box">
+              <div class="py-tp-tabs-links">
+                <button type="button" id="btn-tp-goto-absences" class="py-link-btn">Absences</button>
+                <button type="button" id="btn-tp-goto-cahier" class="py-link-btn">Cahier de textes</button>
+              </div>
+              <div class="py-tp-center-actions">
+                <button type="button" id="btn-tp-ajouter-seance" class="py-box-btn-sm">Ajouter</button>
+                <button type="button" id="btn-tp-dernieres" class="py-box-btn-sm">Dernières<br />séances</button>
+                <div class="py-tp-module-col">
+                  <select id="tp-module-filter" class="py-select-full">
+                    <option value="ALL">Tous les modules</option>
+                  </select>
+                  <select id="tp-seance-select" class="py-select-full">
+                    <option value="">-- Choisir la séance --</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="py-tp-ctrl-box right-box">
+              <div class="py-tp-right-links">
+                <button type="button" id="btn-tp-permuter" class="py-link-btn">Permuter Deux élèves</button>
+                <button type="button" id="btn-tp-modifier-seance" class="py-link-btn">Modifier séance</button>
+                <button type="button" id="btn-tp-enregistrer" class="py-save-pwd-btn">🔒 Enregistrer / Actualiser</button>
+                <button type="button" id="btn-tp-retour" class="py-link-btn">&lt;- Retour</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. STATISTIQUES & BILANS -->
+      <section id="tab-stats" class="tab-panel">
+        <header class="view-header">
+          <h2>📊 الإحصائيات التربوية — Statistiques Scolaires (TCF)</h2>
+          <p class="view-subtitle">Statistiques générales (S1 / S2 / Tous), statistiques par élève et bilan détaillé par classe.</p>
+        </header>
+
+        <div class="card" style="background:#F4F1E8; border:1px solid #d6d0c0;">
+          <div id="stats-subtabs-bar" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; border-bottom:2px solid #1E3A5F; padding-bottom:8px;">
+            <button type="button" class="btn-primary stats-subtab-btn active" data-stats-tab="generales">
+              1. Statistiques générales (إحصائيات عامة)
+            </button>
+            <button type="button" class="btn-outline stats-subtab-btn" data-stats-tab="eleve">
+              2. Statistiques d'élève (إحصائيات التلميذ)
+            </button>
+            <button type="button" class="btn-outline stats-subtab-btn" data-stats-tab="classe">
+              3. Statistiques de la classe (إحصائيات القسم)
+            </button>
+          </div>
+
+          <div id="stats-subtab-generales" class="stats-subtab-panel">
+            <div class="card-toolbar wrap" style="margin-bottom:12px;">
+              <div class="control-group" style="gap:18px; flex-wrap:wrap;">
+                <label style="font-weight:700; color:#001A70; cursor:pointer;"><input type="radio" name="stats-gen-sem" value="S1" checked /> الدورة 1 / Semestre 1</label>
+                <label style="font-weight:700; color:#001A70; cursor:pointer;"><input type="radio" name="stats-gen-sem" value="S2" /> الدورة 2 / Semestre 2</label>
+                <label style="font-weight:700; color:#001A70; cursor:pointer;"><input type="radio" name="stats-gen-sem" value="ALL" /> السنة كاملة / Tous (S1 &amp; S2)</label>
+              </div>
+            </div>
+
+            <div class="kpi-grid" style="grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; margin-bottom:14px;">
+              <div class="kpi-card" style="background:#2E8B57; color:#fff;"><span class="kpi-label" style="color:#fff;">مجموع التلاميذ / Total élèves</span><span class="kpi-value" id="gen-total-eleves" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px;">0</span></div>
+              <div class="kpi-card" style="background:#2E8B57; color:#fff;"><span class="kpi-label" style="color:#fff;">أعلى معدل / Moyenne max</span><span class="kpi-value" id="gen-moy-max" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px;">0.00</span></div>
+              <div class="kpi-card" style="background:#2E8B57; color:#fff;"><span class="kpi-label" style="color:#fff;">أدنى معدل / Moyenne min</span><span class="kpi-value" id="gen-moy-min" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px;">0.00</span></div>
+              <div class="kpi-card" style="background:#2E8B57; color:#fff;"><span class="kpi-label" style="color:#fff;">معدل ≥ 10 / Admis (≥ 10)</span><span class="kpi-value" id="gen-sup-10" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px;">0</span></div>
+              <div class="kpi-card" style="background:#2E8B57; color:#fff;"><span class="kpi-label" style="color:#fff;">معدل &lt; 10 / Non admis (&lt; 10)</span><span class="kpi-value" id="gen-inf-10" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px;">0</span></div>
+              <div class="kpi-card" style="background:#2E8B57; color:#fff;"><span class="kpi-label" style="color:#fff;">المعدل العام ونسبة النجاح</span><span class="kpi-value" id="gen-moy-globale" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px;">0.00 / 20 (0%)</span></div>
+            </div>
+
+            <div style="background:#2E8B57; color:#fff; padding:10px; border-radius:8px;">
+              <div style="font-weight:700; margin-bottom:6px;">ملخص الأقسام والدورتين — Synthèse par Classe (TCF)</div>
+              <pre id="gen-synthese-box" style="background:#D6F2FA; color:#001A70; padding:10px; border-radius:6px; margin:0; white-space:pre-wrap; font-family:'Segoe UI', sans-serif; font-weight:600; font-size:0.9rem;">Aucune donnée.</pre>
+            </div>
+          </div>
+
+          <div id="stats-subtab-eleve" class="stats-subtab-panel" style="display:none;">
+            <div class="card-toolbar wrap" style="margin-bottom:12px;">
+              <div class="control-group" style="flex-wrap:wrap; gap:10px;">
+                <label for="stats-eleve-class-select">القسم / Classe :</label>
+                <select id="stats-eleve-class-select" class="ctk-select"></select>
+                <label for="stats-eleve-sem-select">الدورة / Semestre :</label>
+                <select id="stats-eleve-sem-select" class="ctk-select">
+                  <option value="S1">Semestre 1 (S1)</option>
+                  <option value="S2">Semestre 2 (S2)</option>
+                </select>
+                <label for="stats-eleve-query">رقم التلميذ / N° ou Nom / Massar :</label>
+                <input type="text" id="stats-eleve-query" class="ctk-input" placeholder="Ex: 1 ou Nom ou C17..." style="width:170px;" />
+                <button type="button" id="btn-stats-eleve-search" class="btn-primary" style="background:#16a34a; border-color:#16a34a;">Ok / بحث</button>
+              </div>
+            </div>
+
+            <div class="kpi-grid" style="grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:14px;">
+              <div class="kpi-card" style="background:#2E8B57; color:#fff;"><span class="kpi-label" style="color:#fff;">التلميذ / Nom &amp; Prénom (N°)</span><span class="kpi-value" id="el-kpi-identite" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px; font-size:1rem;">-</span></div>
+              <div class="kpi-card" style="background:#2E8B57; color:#fff;"><span class="kpi-label" style="color:#fff;">عدد الغيابات / Absences</span><span class="kpi-value" id="el-kpi-absences" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px; font-size:1rem;">0 séance(s)</span></div>
+              <div class="kpi-card" style="background:#2E8B57; color:#fff;"><span class="kpi-label" style="color:#fff;">معدل التلميذ / Moyenne &amp; Rang</span><span class="kpi-value" id="el-kpi-moyenne" style="background:#D6F2FA; color:#001A70; padding:6px 10px; border-radius:6px; margin-top:6px; font-size:1rem;">-</span></div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:2fr 1fr; gap:12px;">
+              <div style="background:#2E8B57; color:#fff; padding:10px; border-radius:8px;">
+                <div style="font-weight:700; margin-bottom:6px;">نقط التلميذ والترتيب — Notes d'élève &amp; Détails</div>
+                <pre id="el-details-box" style="background:#D6F2FA; color:#001A70; padding:10px; border-radius:6px; margin:0; white-space:pre-wrap; font-family:'Segoe UI', sans-serif; font-weight:600; font-size:0.9rem;">Sélectionnez une classe et saisissez un numéro d'élève, un nom ou un code Massar.</pre>
+              </div>
+              <div style="background:#2E8B57; color:#fff; padding:10px; border-radius:8px;">
+                <div style="font-weight:700; margin-bottom:6px;">سجل الغياب والحاسوب — Poste TP &amp; Dates</div>
+                <pre id="el-absences-box" style="background:#D6F2FA; color:#001A70; padding:10px; border-radius:6px; margin:0; white-space:pre-wrap; font-family:'Segoe UI', sans-serif; font-weight:600; font-size:0.9rem;">-</pre>
+              </div>
+            </div>
+          </div>
+
+          <div id="stats-subtab-classe" class="stats-subtab-panel" style="display:none;">
+            <div class="card-toolbar wrap" style="margin-bottom:12px;">
+              <div class="control-group" style="flex-wrap:wrap; gap:10px;">
+                <label for="stats-class-select">القسم / Classe :</label>
+                <select id="stats-class-select" class="ctk-select"></select>
+                <label for="stats-cls-sem-select">الدورة / Semestre :</label>
+                <select id="stats-cls-sem-select" class="ctk-select">
+                  <option value="S1">Semestre 1 (S1)</option>
+                  <option value="S2">Semestre 2 (S2)</option>
+                </select>
+                <button type="button" id="btn-stats-cls-ok" class="btn-primary" style="background:#16a34a; border-color:#16a34a;">Ok / عرض</button>
+              </div>
+            </div>
+
+            <div class="kpi-grid four-cols" style="margin-bottom:14px;">
+              <div class="kpi-card"><span class="kpi-label">Effectif évalué (عدد التلاميذ)</span><span class="kpi-value" id="stat-effectif">0</span></div>
+              <div class="kpi-card"><span class="kpi-label">Moyenne de classe (معدل القسم)</span><span class="kpi-value" id="stat-moyenne">0.00</span></div>
+              <div class="kpi-card"><span class="kpi-label">Note Max / Min (أعلى / أدنى معدل)</span><span class="kpi-value" id="stat-minmax">- / -</span></div>
+              <div class="kpi-card"><span class="kpi-label">Taux de réussite ≥ 10 (نسبة النجاح)</span><span class="kpi-value" id="stat-taux">0%</span></div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:14px;">
+              <div style="background:#2E8B57; color:#fff; padding:10px; border-radius:8px;">
+                <div style="font-weight:700; margin-bottom:6px;">إحصائيات الغياب والأوائل بالقسم — Absences &amp; Top 3</div>
+                <pre id="cls-details-box" style="background:#D6F2FA; color:#001A70; padding:10px; border-radius:6px; margin:0; white-space:pre-wrap; font-family:'Segoe UI', sans-serif; font-weight:600; font-size:0.9rem;">-</pre>
+              </div>
+              <div style="background:#2E8B57; color:#fff; padding:10px; border-radius:8px;">
+                <div style="font-weight:700; margin-bottom:6px;">ملخص التقييم — Résumé Admis / Non Admis</div>
+                <pre id="cls-resume-box" style="background:#D6F2FA; color:#001A70; padding:10px; border-radius:6px; margin:0; white-space:pre-wrap; font-family:'Segoe UI', sans-serif; font-weight:600; font-size:0.9rem;">-</pre>
+              </div>
+            </div>
+
+            <div class="table-wrapper">
+              <table class="ctk-table">
+                <thead>
+                  <tr>
+                    <th>Tranche de notes</th>
+                    <th>Nombre d'élèves</th>
+                    <th>Pourcentage</th>
+                    <th>Répartition visuelle</th>
+                  </tr>
+                </thead>
+                <tbody id="stats-distribution-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; padding-top:12px; border-top:1px solid #d6d0c0;">
+            <button type="button" id="btn-stats-refresh" class="btn-outline">🔄 تحديث الإحصائيات / Actualiser</button>
+            <button type="button" id="btn-stats-export-xlsx" class="btn-primary" style="background:#eab308; color:#001A70; border-color:#ca8a04;">📥 تصدير التقرير Excel / Exporter Bilan</button>
+            <button type="button" id="btn-print-bilan" class="btn-outline">🖨️ Imprimer le bilan</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. PARAMÈTRES -->
+      <section id="tab-params" class="tab-panel">
+        <div class="py-params-container">
+          <div class="py-params-card">
+            <div class="py-params-banner">Paramètres de l'Établissement &amp; Classes (TCSF-1 à TCSF-10)</div>
+
+            <form id="form-params" class="py-params-grid">
+              <div class="py-params-left">
+                <div class="py-param-row"><label for="param-etablissement">Établissement :</label><input type="text" id="param-etablissement" class="py-param-input" required /></div>
+                <div class="py-param-row"><label for="param-matiere">Matière :</label><input type="text" id="param-matiere" class="py-param-input" required /></div>
+                <div class="py-param-row"><label for="param-prof">Enseignant :</label><input type="text" id="param-prof" class="py-param-input" required /></div>
+                <div class="py-param-row"><label for="param-annee">Année Scolaire :</label><input type="text" id="param-annee" class="py-param-input" required /></div>
+                <div class="py-param-row"><label for="param-password">Mot de passe TP :</label><input type="password" id="param-password" class="py-param-input" placeholder="Par défaut : 2412" required /></div>
+              </div>
+
+              <div class="py-params-right">
+                <div class="py-param-row"><label for="param-nb-classes">Nombre de classes :</label><input type="number" id="param-nb-classes" class="py-param-input-sm" min="1" max="15" value="10" /></div>
+                <div class="py-classes-inputs-grid" id="py-classes-inputs-grid"></div>
+              </div>
+
+              <div class="py-params-actions-full">
+                <button type="submit" class="btn-primary">Appliquer et enregistrer</button>
+                <button type="button" id="btn-export-json" class="btn-secondary">💾 Sauvegarder JSON</button>
+                <input type="file" id="input-import-json" accept=".json" hidden />
+                <button type="button" id="btn-import-json" class="btn-outline">📂 Charger JSON</button>
+                <button type="button" id="btn-reset-demo" class="btn-danger">Réinitialiser (10 classes vides)</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="py-params-card">
+            <div class="py-params-banner">Dictionnaire des Séances (Filtrer par Module — Sélectionner pour Modifier)</div>
+
+            <div class="py-dict-body">
+              <div class="py-dict-top-row">
+                <label for="dict-filter-module">Module :</label>
+                <select id="dict-filter-module" class="py-param-select"><option value="ALL">Tous les modules</option></select>
+                <label for="dict-select-seance">Séance :</label>
+                <select id="dict-select-seance" class="py-param-select flex-grow"></select>
+              </div>
+
+              <div class="py-param-row"><label for="dict-titre-input">Titre / Intitulé :</label><input type="text" id="dict-titre-input" class="py-param-input full" /></div>
+              <div class="py-param-row align-top"><label for="dict-contenu-textarea">Contenu :</label><textarea id="dict-contenu-textarea" class="py-param-textarea full" rows="4"></textarea></div>
+
+              <div class="py-dict-buttons">
+                <button type="button" id="btn-dict-save-modif" class="btn-primary">Enregistrer la séance</button>
+                <button type="button" id="btn-dict-new" class="btn-outline">+ Nouvelle séance</button>
+                <button type="button" id="btn-dict-delete" class="btn-danger">Supprimer la séance</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. GESTION AUTO-ÉVALUATION / QUIZ (PROF) -->
+      <section id="tab-quiz-admin" class="tab-panel">
+        <header class="view-header">
+          <h2>🎯 Gestion de l'Auto-évaluation &amp; Quiz Élèves</h2>
+          <p class="view-subtitle">Activer/masquer l'évaluation, planifier les dates/heures et choisir la colonne cible des notes (moyenne de 3 essais).</p>
+        </header>
+
+        <div class="card">
+          <form id="form-quiz-admin" class="ctk-form" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:14px;">
+            <div class="form-row"><label for="qa-active">État de l'évaluation :</label><select id="qa-active" class="ctk-select"><option value="true">🟢 Activée (Visible aux élèves)</option><option value="false">🔴 Masquée (Fermée)</option></select></div>
+            <div class="form-row"><label for="qa-titre">Titre de l'évaluation :</label><input type="text" id="qa-titre" class="ctk-input" value="Auto-évaluation Informatique (TC)" required /></div>
+            <div class="form-row"><label for="qa-semestre">Semestre cible :</label><select id="qa-semestre" class="ctk-select"><option value="S1">Semestre 1 (S1)</option><option value="S2">Semestre 2 (S2)</option></select></div>
+            <div class="form-row"><label for="qa-colonne">Colonne cible des notes :</label><select id="qa-colonne" class="ctk-select"><option value="activite">Activité (0.25)</option><option value="cc1">C1 (Contrôle 1)</option><option value="cc2">C2 (Contrôle 2)</option><option value="cahier">Cahier</option><option value="cc3">C3 (TP1)</option><option value="cc4">C4 (TP2)</option></select></div>
+            <div class="form-row"><label for="qa-date-debut">Date &amp; Heure d'ouverture :</label><input type="datetime-local" id="qa-date-debut" class="ctk-input" /></div>
+            <div class="form-row"><label for="qa-date-fin">Date &amp; Heure de fermeture :</label><input type="datetime-local" id="qa-date-fin" class="ctk-input" /></div>
+            <div class="form-row"><label for="qa-max-essais">Nombre maximum d'essais :</label><input type="number" id="qa-max-essais" class="ctk-input" min="1" max="5" value="3" /></div>
+            <div class="form-row"><label for="qa-lien-quiz">Lien ou fichier du Quiz :</label><input type="text" id="qa-lien-quiz" class="ctk-input" value="www/systeme/index.html" placeholder="Ex: www/systeme/index.html" /></div>
+
+            <div style="grid-column: 1 / -1; display:flex; gap:10px; align-items:center; margin-top:8px;">
+              <button type="submit" class="btn-primary">💾 Enregistrer et synchroniser (Cloud + Local)</button>
+              <a href="eleve.html" target="_blank" class="btn-outline" style="text-decoration:none;">👁️ Aperçu page Élève</a>
+            </div>
+          </form>
+        </div>
+      </section>
+    
+<!-- CONTROLE_TP_TAB_START -->
+      <!-- NOUVEL ONGLET : CONTRÔLE TP -->
+      <section id="tab-controle-tp" class="tab-panel">
+        <header class="view-header">
+          <h2>🧪 Contrôle TP &amp; Évaluation par Critères</h2>
+          <p class="view-subtitle">3 critères (/8, /6, /6) pour C1, C2, Activité, C3, C4 — et note unique (/20) pour Cahier.</p>
+        </header>
+
+        <div class="card">
+          <div class="card-toolbar wrap">
+            <div class="control-group" style="flex-wrap:wrap; gap:10px;">
+              <label for="ctp-class-select">Classe :</label>
+              <select id="ctp-class-select" class="ctk-select"></select>
+
+              <label for="ctp-semester-select">Semestre :</label>
+              <select id="ctp-semester-select" class="ctk-select">
+                <option value="S1">Semestre 1</option>
+                <option value="S2">Semestre 2</option>
+              </select>
+
+              <label for="ctp-eval-select">Évaluation :</label>
+              <select id="ctp-eval-select" class="ctk-select">
+                <option value="cc1">C1</option>
+                <option value="cc2">C2</option>
+                <option value="activite">Activité</option>
+                <option value="cahier">Cahier</option>
+                <option value="cc3">C3 (TP1)</option>
+                <option value="cc4">C4 (TP2)</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <button type="button" id="btn-ctp-reset" class="btn-outline">Mise à zéro</button>
+              <button type="button" id="btn-ctp-save" class="btn-primary">💾 Enregistrer les notes</button>
+            </div>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="ctk-table" id="ctp-table">
+              <thead>
+                <tr>
+                  <th>N°</th>
+                  <th>Code Massar</th>
+                  <th>Nom &amp; Prénom</th>
+                  <th class="ctp-crit-col">Manipulation (/8)</th>
+                  <th class="ctp-crit-col">Méthode (/6)</th>
+                  <th class="ctp-crit-col">Comportement (/6)</th>
+                  <th class="ctp-cahier-col" style="display:none;">Note Cahier (/20)</th>
+                  <th>Note / 20</th>
+                </tr>
+              </thead>
+              <tbody id="ctp-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+<!-- CONTROLE_TP_TAB_END -->
+    </main>
+  </div>
+
+  <!-- MODALE AJOUT ÉLÈVE -->
+  <div id="modal-add-student" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3>Ajouter un élève manuellement</h3>
+      <form id="form-add-student" class="ctk-form">
+        <div class="form-row"><label for="stu-matricule">Code Massar</label><input type="text" id="stu-matricule" class="ctk-input" placeholder="Ex: C171123570" required /></div>
+        <div class="form-row"><label for="stu-nom">Nom &amp; Prénom</label><input type="text" id="stu-nom" class="ctk-input" placeholder="Nom et Prénom de l'élève" required /></div>
+        <div class="form-row"><label for="stu-date">Date de naissance</label><input type="date" id="stu-date" class="ctk-input" /></div>
+        <div class="form-row"><label for="stu-groupe">Groupe TP</label><select id="stu-groupe" class="ctk-select"><option value="G1">Groupe 1 (G1 - Impairs)</option><option value="G2">Groupe 2 (G2 - Pairs)</option></select></div>
+        <div class="modal-actions"><button type="button" id="btn-close-modal" class="btn-outline">Annuler</button><button type="submit" class="btn-primary">Ajouter</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE MOT DE PASSE ENREGISTREMENT TP (2412) -->
+  <div id="modal-tp-password" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3>🔒 Validation par mot de passe</h3>
+      <p style="font-size: 0.88rem; color: #475569; margin: 8px 0 12px;">
+        Entrez le mot de passe enseignant pour enregistrer définitivement les emplacements des élèves dans la base de données :
+      </p>
+      <form id="form-tp-password" class="ctk-form">
+        <div class="form-row"><label for="tp-confirm-password-input">Mot de passe</label><input type="password" id="tp-confirm-password-input" class="ctk-input" placeholder="Entrez le mot de passe..." required /></div>
+        <div class="modal-actions"><button type="button" id="btn-cancel-tp-pwd" class="btn-outline">Annuler</button><button type="submit" class="btn-primary">Valider et Enregistrer</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/functions.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/maj-postes.js"></script>
+  <script src="js/alertes-parents.js"></script>
+
+  <!-- MODAL SCANNER DOCUMENT (OCR) -->
+  <div id="modal-scan-ocr" class="modal hidden" style="position:fixed; inset:0; background:rgba(0,0,0,0.55); display:none; align-items:center; justify-content:center; z-index:9999;">
+    <div style="background:#fff; padding:20px; border-radius:10px; width:92%; max-width:560px; box-shadow:0 10px 25px rgba(0,0,0,0.2);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="margin:0;">📷 Scanner Document (OCR)</h3>
+        <button type="button" id="btn-close-scan-modal" style="border:none; background:#ef4444; color:#fff; padding:4px 10px; border-radius:5px; cursor:pointer;">✕</button>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:10px;">
+        <div><label style="font-size:12px; font-weight:600;">Classe</label><select id="scan-target-class" style="width:100%; padding:6px;"></select></div>
+        <div><label style="font-size:12px; font-weight:600;">Semestre</label><select id="scan-target-sem" style="width:100%; padding:6px;"><option value="S1">Semestre 1</option><option value="S2">Semestre 2</option></select></div>
+        <div><label style="font-size:12px; font-weight:600;">Colonne</label><select id="scan-target-field" style="width:100%; padding:6px;"><option value="cc1">C1</option><option value="cc2">C2</option><option value="activite">Activité</option><option value="cahier">Cahier</option><option value="cc3">C3 (TP1)</option><option value="cc4">C4 (TP2)</option></select></div>
+      </div>
+      <input type="file" id="input-scan-image" accept="image/*" style="margin-bottom:8px; width:100%;" />
+      <div id="scan-status-bar" style="font-size:13px; color:#0f766e; margin-bottom:8px;"></div>
+      <textarea id="scan-extracted-textarea" rows="8" placeholder="Format : N° ou CodeMassar  Note (ex: 1  15.5)" style="width:100%; padding:8px; font-family:monospace; margin-bottom:12px;"></textarea>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" id="btn-scan-export-direct" style="padding:8px 12px; background:#2563eb; color:#fff; border:none; border-radius:6px; cursor:pointer;">Exporter Excel</button>
+        <button type="button" id="btn-apply-scan-notes" style="padding:8px 12px; background:#16a34a; color:#fff; border:none; border-radius:6px; cursor:pointer;">Injecter les notes</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    (function () {
+      const SUPABASE_URL = "https://jvmvzmexysifivrlmqfm.supabase.co";
+      const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_dSf-6hXaFtJXB6eOC6EUsQ_uHxbYnB6";
+      const ACCESS_CODE = "2412@#16M2026";
+
+      if (window.supabase && typeof window.supabase.createClient === "function") {
+        const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+        window.supabaseClient = client;
+        window.supabaseAuthClient = client;
+      }
+
+      const authScreen = document.getElementById("auth-screen");
+      const pwdInput = document.getElementById("pwd-input");
+      const pwdBtn = document.getElementById("pwd-btn");
+      const pwdError = document.getElementById("pwd-error");
+
+      function unlockApp() {
+        sessionStorage.setItem("site_unlocked", "1");
+        if (authScreen) authScreen.style.display = "none";
+      }
+
+      function checkPassword() {
+        if (!pwdInput) return;
+        if (pwdInput.value === ACCESS_CODE) {
+          unlockApp();
+        } else if (pwdError) {
+          pwdError.textContent = "Mot de passe incorrect.";
+        }
+      }
+
+      if (sessionStorage.getItem("site_unlocked") === "1") unlockApp();
+      if (pwdBtn) pwdBtn.addEventListener("click", checkPassword);
+      if (pwdInput) {
+        pwdInput.addEventListener("keydown", function (e) {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            checkPassword();
+          }
+        });
+      }
+    })();
+  </script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/eval-tp.js"></script>
+  <script>
+    (function () {
+      const CRITERIA_HEADERS = ["manip", "méthode", "methode", "comport", "comportement", "/8", "/6", "/4"];
+      const norm = (v) => String(v || "").trim().toLowerCase();
+      const isCahier = (v) => norm(v).includes("cahier");
+
+      function toggleCriteriaCols(table, hide) {
+        const headRow = table && table.querySelector("thead tr");
+        if (!headRow) return;
+        const cols = new Set();
+        Array.from(headRow.children).forEach((th, idx) => {
+          const txt = norm(th.textContent);
+          if (CRITERIA_HEADERS.some((h) => txt.includes(h))) cols.add(idx);
+        });
+        if (!cols.size) return;
+        table.querySelectorAll("tr").forEach((tr) => {
+          Array.from(tr.children).forEach((cell, idx) => {
+            if (cols.has(idx)) cell.style.display = hide ? "none" : "";
+          });
+        });
+      }
+
+      function toggleSingleNoteBox(container, show) {
+        if (!container) return;
+        let box = container.querySelector("[data-cahier-note-box='1']");
+        if (show) {
+          if (!box) {
+            box = document.createElement("div");
+            box.dataset.cahierNoteBox = "1";
+            box.style.cssText = "display:flex;align-items:center;gap:8px;margin:8px 0;";
+            box.innerHTML =
+              '<label style="font-weight:700;">Note Cahier (/20):</label>' +
+              '<input type="number" step="0.25" min="0" max="20" class="ctk-input" data-cahier-note-input="1" placeholder="0 - 20" style="width:120px;" />';
+            const tbl = container.querySelector("table");
+            if (tbl) tbl.insertAdjacentElement("beforebegin", box);
+            else container.appendChild(box);
+          }
+          box.style.display = "flex";
+        } else if (box) {
+          box.style.display = "none";
+        }
+      }
+
+      function applyCahierMode(sel) {
+        if (!sel) return;
+        const hide = isCahier(sel.value);
+        const scope = sel.closest(".modal, .modal-backdrop, .modal-box, [role='dialog'], section, .card") || document;
+        scope.querySelectorAll("table").forEach((t) => toggleCriteriaCols(t, hide));
+        const container = scope.querySelector(".modal-box, .modal-content, [role='dialog'], .card") || scope;
+        toggleSingleNoteBox(container, hide);
+      }
+
+      function resetNumericInputs(scope) {
+        (scope || document).querySelectorAll("input[type='number']").forEach((inp) => {
+          inp.value = "";
+          inp.dispatchEvent(new Event("input", { bubbles: true }));
+          inp.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+      }
+
+      function ensureResetButtons() {
+        document.querySelectorAll(".card-toolbar, .toolbar-controls").forEach((bar) => {
+          if (bar.querySelector(".btn-mise-a-zero")) return;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "btn-mise-a-zero";
+          btn.textContent = "Mise à zéro";
+          btn.style.cssText = "margin-left:8px;padding:6px 12px;background:#475569;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:0.85rem;";
+          btn.addEventListener("click", () => {
+            const activeModal = Array.from(document.querySelectorAll(".modal, .modal-backdrop, [role='dialog']"))
+              .find((el) => !el.classList.contains("hidden") && getComputedStyle(el).display !== "none");
+            const scope = activeModal || bar.closest("section, .card") || document;
+            if (confirm("Réinitialiser les notes de cette vue ?")) resetNumericInputs(scope);
+          });
+          bar.appendChild(btn);
+        });
+      }
+
+      function scan() {
+        ensureResetButtons();
+        document.querySelectorAll("select").forEach((sel) => {
+          const opts = Array.from(sel.options).map((o) => norm(o.value + " " + o.textContent)).join("|");
+          if (sel.id === "qa-colonne" || sel.id === "scan-target-field" || opts.includes("cahier")) {
+            if (sel.dataset.cahierBound !== "1") {
+              sel.addEventListener("change", () => applyCahierMode(sel));
+              sel.dataset.cahierBound = "1";
+            }
+            applyCahierMode(sel);
+          }
+        });
+      }
+
+      document.addEventListener("DOMContentLoaded", () => {
+        scan();
+        new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
+      });
+    })();
+  </script>
+
+
+<!-- CONTROLE_TP_SCRIPT_START -->
+<script>
+(function () {
+  const EVAL_KEYS = ["cc1", "cc2", "activite", "cahier", "cc3", "cc4"];
+
+  function getAppClasses() {
+    if (window.appData && Array.isArray(window.appData.classes)) return window.appData.classes;
+    if (window.state && Array.isArray(window.state.classes)) return window.state.classes;
+    try {
+      const raw = localStorage.getItem("gestion_notes_data") || localStorage.getItem("ctk_notes_data");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.classes)) return parsed.classes;
+      }
+    } catch (e) {}
+    return [];
+  }
+
+  function syncClassOptions() {
+    const target = document.getElementById("ctp-class-select");
+    const source = document.getElementById("notes-class-select") || document.getElementById("dash-class-select");
+    if (!target || !source) return;
+    const prev = target.value;
+    if (source.options.length > 0) {
+      target.innerHTML = source.innerHTML;
+      if (prev && Array.from(target.options).some(o => o.value === prev)) {
+        target.value = prev;
+      }
+    }
+  }
+
+  function toggleCahierColumns(isCahier) {
+    document.querySelectorAll("#ctp-table .ctp-crit-col").forEach(el => {
+      el.style.display = isCahier ? "none" : "";
+    });
+    document.querySelectorAll("#ctp-table .ctp-cahier-col").forEach(el => {
+      el.style.display = isCahier ? "" : "none";
+    });
+  }
+
+  function getSelectedClassObj() {
+    const clsSel = document.getElementById("ctp-class-select");
+    if (!clsSel) return null;
+    const classes = getAppClasses();
+    return classes.find(c => String(c.id || c.nom || c.name) === String(clsSel.value)) || classes[clsSel.selectedIndex] || null;
+  }
+
+  function getStudentsFromDOMOrState() {
+    const clsObj = getSelectedClassObj();
+    if (clsObj && Array.isArray(clsObj.students || clsObj.eleves)) {
+      return clsObj.students || clsObj.eleves;
+    }
+    const rows = Array.from(document.querySelectorAll("#saisie-notes-tbody tr"));
+    return rows.map((tr, idx) => ({
+      num: tr.children[0] ? tr.children[0].textContent.trim() : String(idx + 1),
+      matricule: tr.children[1] ? tr.children[1].textContent.trim() : "",
+      nom: tr.children[2] ? tr.children[2].textContent.trim() : ""
+    })).filter(s => s.nom);
+  }
+
+  function computeRowTotal(tr, isCahier) {
+    const totalCell = tr.querySelector(".ctp-total-cell");
+    if (!totalCell) return null;
+    if (isCahier) {
+      const singleInp = tr.querySelector(".ctp-inp-single");
+      const val = singleInp && singleInp.value !== "" ? parseFloat(singleInp.value) : NaN;
+      if (isNaN(val)) {
+        totalCell.textContent = "-";
+        return null;
+      }
+      const clamped = Math.max(0, Math.min(20, val));
+      totalCell.textContent = clamped.toFixed(2);
+      return clamped;
+    } else {
+      const m = parseFloat((tr.querySelector(".ctp-inp-manip") || {}).value);
+      const me = parseFloat((tr.querySelector(".ctp-inp-methode") || {}).value);
+      const c = parseFloat((tr.querySelector(".ctp-inp-comport") || {}).value);
+      if (isNaN(m) && isNaN(me) && isNaN(c)) {
+        totalCell.textContent = "-";
+        return null;
+      }
+      const sum = (isNaN(m) ? 0 : Math.min(8, Math.max(0, m))) +
+                  (isNaN(me) ? 0 : Math.min(6, Math.max(0, me))) +
+                  (isNaN(c) ? 0 : Math.min(6, Math.max(0, c)));
+      const clamped = Math.max(0, Math.min(20, sum));
+      totalCell.textContent = clamped.toFixed(2);
+      return clamped;
+    }
+  }
+
+  function renderControleTpTable() {
+    syncClassOptions();
+    const tbody = document.getElementById("ctp-tbody");
+    const evalSel = document.getElementById("ctp-eval-select");
+    const semSel = document.getElementById("ctp-semester-select");
+    if (!tbody || !evalSel || !semSel) return;
+
+    const evalKey = evalSel.value;
+    const sem = semSel.value;
+    const isCahier = evalKey === "cahier";
+    const students = getStudentsFromDOMOrState();
+
+    tbody.innerHTML = "";
+    if (!students.length) {
+      tbody.innerHTML = '<tr><td colspan="8" class="empty-row">Aucun élève dans cette classe. Importez la liste ou choisissez une classe active.</td></tr>';
+      toggleCahierColumns(isCahier);
+      return;
+    }
+
+    students.forEach((stu, i) => {
+      const existingNote = stu.notes && stu.notes[sem] && stu.notes[sem][evalKey] !== undefined && stu.notes[sem][evalKey] !== null
+        ? stu.notes[sem][evalKey]
+        : "";
+
+      const tr = document.createElement("tr");
+      tr.dataset.studentIndex = String(i);
+      tr.innerHTML = `
+        <td>${stu.num || i + 1}</td>
+        <td>${stu.matricule || stu.codeMassar || ""}</td>
+        <td>${stu.nom || stu.name || ""}</td>
+        <td class="ctp-crit-col"><input type="number" step="0.25" min="0" max="8" class="ctk-input ctp-inp-manip" style="width:75px;" placeholder="/8" /></td>
+        <td class="ctp-crit-col"><input type="number" step="0.25" min="0" max="6" class="ctk-input ctp-inp-methode" style="width:75px;" placeholder="/6" /></td>
+        <td class="ctp-crit-col"><input type="number" step="0.25" min="0" max="6" class="ctk-input ctp-inp-comport" style="width:75px;" placeholder="/6" /></td>
+        <td class="ctp-cahier-col" style="display:none;"><input type="number" step="0.25" min="0" max="20" class="ctk-input ctp-inp-single" value="${isCahier ? existingNote : ""}" style="width:90px;" placeholder="/20" /></td>
+        <td class="ctp-total-cell" style="font-weight:700;">${existingNote !== "" ? Number(existingNote).toFixed(2) : "-"}</td>
+      `;
+
+      tr.querySelectorAll("input[type='number']").forEach(inp => {
+        inp.addEventListener("input", () => computeRowTotal(tr, isCahier));
+      });
+
+      tbody.appendChild(tr);
+    });
+
+    toggleCahierColumns(isCahier);
+  }
+
+  function resetControleTpInputs() {
+    const tbody = document.getElementById("ctp-tbody");
+    if (!tbody) return;
+    tbody.querySelectorAll("input[type='number']").forEach(inp => {
+      inp.value = "";
+    });
+    tbody.querySelectorAll(".ctp-total-cell").forEach(td => {
+      td.textContent = "-";
+    });
+  }
+
+  function saveControleTpNotes() {
+    const evalSel = document.getElementById("ctp-eval-select");
+    const semSel = document.getElementById("ctp-semester-select");
+    const clsSel = document.getElementById("ctp-class-select");
+    if (!evalSel || !semSel || !clsSel) return;
+
+    const evalKey = evalSel.value;
+    const sem = semSel.value;
+    const isCahier = evalKey === "cahier";
+    const clsObj = getSelectedClassObj();
+    const students = clsObj ? (clsObj.students || clsObj.eleves || []) : [];
+
+    const notesClassSel = document.getElementById("notes-class-select");
+    const notesSemSel = document.getElementById("notes-semester-select");
+    if (notesClassSel && notesClassSel.value !== clsSel.value) {
+      notesClassSel.value = clsSel.value;
+      notesClassSel.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    if (notesSemSel && notesSemSel.value !== sem) {
+      notesSemSel.value = sem;
+      notesSemSel.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+
+    const colIndexMap = { cc1: 0, cc2: 1, activite: 2, cahier: 3, cc3: 4, cc4: 5 };
+    const targetInputIdx = colIndexMap[evalKey];
+    const domRows = document.querySelectorAll("#saisie-notes-tbody tr");
+
+    document.querySelectorAll("#ctp-tbody tr").forEach((tr, idx) => {
+      const val = computeRowTotal(tr, isCahier);
+      if (val === null) return;
+
+      if (students[idx]) {
+        if (!students[idx].notes) students[idx].notes = { S1: {}, S2: {} };
+        if (!students[idx].notes[sem]) students[idx].notes[sem] = {};
+        students[idx].notes[sem][evalKey] = val;
+      }
+
+      if (domRows[idx] && targetInputIdx !== undefined) {
+        const rowInputs = domRows[idx].querySelectorAll("input[type='number']");
+        if (rowInputs[targetInputIdx]) {
+          rowInputs[targetInputIdx].value = val;
+          rowInputs[targetInputIdx].dispatchEvent(new Event("input", { bubbles: true }));
+          rowInputs[targetInputIdx].dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      }
+    });
+
+    const saveBtn = document.getElementById("btn-save-notes");
+    if (saveBtn) saveBtn.click();
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const navBtn = document.querySelector('.nav-btn[data-tab="controle-tp"]');
+    if (navBtn) {
+      navBtn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        navBtn.classList.add("active");
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        const panel = document.getElementById("tab-controle-tp");
+        if (panel) panel.classList.add("active");
+        renderControleTpTable();
+      });
+    }
+
+    const clsSel = document.getElementById("ctp-class-select");
+    const semSel = document.getElementById("ctp-semester-select");
+    const evalSel = document.getElementById("ctp-eval-select");
+    const resetBtn = document.getElementById("btn-ctp-reset");
+    const saveBtn = document.getElementById("btn-ctp-save");
+
+    if (clsSel) clsSel.addEventListener("change", renderControleTpTable);
+    if (semSel) semSel.addEventListener("change", renderControleTpTable);
+    if (evalSel) evalSel.addEventListener("change", renderControleTpTable);
+    if (resetBtn) {
+      resetBtn.addEventListener("click", () => {
+        if (confirm("Réinitialiser les notes saisies dans Contrôle TP ?")) {
+          resetControleTpInputs();
+        }
+      });
+    }
+    if (saveBtn) saveBtn.addEventListener("click", saveControleTpNotes);
+
+    setTimeout(syncClassOptions, 400);
+  });
+})();
+</script>
+<!-- CONTROLE_TP_SCRIPT_END -->
+
+<!-- ALERTE_COMPORTEMENT_START -->
+<div id="modal-alerte-comportement" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal-box" style="max-width:480px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h3 style="margin:0;">⚠️ Signalement Comportement / Alerte</h3>
+      <button type="button" id="btn-close-alerte-modal" style="border:none; background:#ef4444; color:#fff; padding:4px 10px; border-radius:5px; cursor:pointer;">✕</button>
+    </div>
+    <p id="alerte-student-info" style="font-size:0.9rem; font-weight:600; color:#1e3a8a; background:#eff6ff; padding:8px 10px; border-radius:6px; margin-bottom:12px;"></p>
+    <form id="form-alerte-comportement" class="ctk-form">
+      <div class="form-row">
+        <label for="alerte-type-select">Type de comportement :</label>
+        <select id="alerte-type-select" class="ctk-select" required>
+          <option value="Bavardage excessif / Perturbation du cours">Bavardage excessif / Perturbation du cours</option>
+          <option value="Dispute / Altercation en classe">Dispute / Altercation en classe</option>
+          <option value="Refus de travailler / Non-respect des consignes">Refus de travailler / Non-respect des consignes</option>
+          <option value="Utilisation non autorisée du matériel / téléphone">Utilisation non autorisée du matériel / téléphone</option>
+          <option value="Dégradation du matériel informatique">Dégradation du matériel informatique</option>
+          <option value="Retards répétés / Absence non justifiée">Retards répétés / Absence non justifiée</option>
+          <option value="Autre comportement à signaler">Autre comportement à signaler</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label for="alerte-gravite-select">Décision / Suite à donner :</label>
+        <select id="alerte-gravite-select" class="ctk-select">
+          <option value="Avertissement verbal">Avertissement verbal</option>
+          <option value="Convocation des parents">Convocation des parents</option>
+          <option value="Rapport au Conseil de classe">Rapport au Conseil de classe</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label for="alerte-note-text">Observation complémentaire :</label>
+        <textarea id="alerte-note-text" class="ctk-input" rows="3" placeholder="Détails de l'incident, date, témoins..."></textarea>
+      </div>
+      <div id="alerte-history-box" style="max-height:120px; overflow-y:auto; font-size:0.82rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:8px; margin-bottom:10px;"></div>
+      <div class="modal-actions">
+        <button type="button" id="btn-cancel-alerte" class="btn-outline">Fermer</button>
+        <button type="submit" class="btn-primary" style="background:#dc2626; border-color:#dc2626;">Enregistrer l'alerte</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+(function () {
+  const STORAGE_KEY = "gn_alertes_comportement_v1";
+  let currentStudentKey = "";
+  let isInjecting = false;
+  let scheduledTimer = null;
+  let observer = null;
+
+  function loadAlertes() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); }
+    catch (e) { return {}; }
+  }
+
+  function saveAlertes(data) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }
+
+  function renderHistory(key) {
+    const box = document.getElementById("alerte-history-box");
+    if (!box) return;
+    const list = loadAlertes()[key] || [];
+    if (!list.length) {
+      box.innerHTML = "<span style='color:#64748b;'>Aucun signalement enregistré pour cet élève.</span>";
+      return;
+    }
+    box.innerHTML = list.map((item, idx) =>
+      `<div style="padding:4px 0; border-bottom:1px dashed #cbd5e1;">
+        <strong>${idx + 1}. [${item.date}]</strong> ${item.type} — <em>${item.decision}</em>
+        ${item.note ? `<br/><span style="color:#475569;">${item.note}</span>` : ""}
+      </div>`
+    ).join("");
+  }
+
+  function openAlerteModal(studentKey, studentLabel) {
+    currentStudentKey = studentKey;
+    const modal = document.getElementById("modal-alerte-comportement");
+    const info = document.getElementById("alerte-student-info");
+    const noteInp = document.getElementById("alerte-note-text");
+    if (info) info.textContent = "Élève : " + studentLabel;
+    if (noteInp) noteInp.value = "";
+    renderHistory(studentKey);
+    if (modal) { modal.classList.remove("hidden"); modal.style.display = "flex"; }
+  }
+
+  function closeAlerteModal() {
+    const modal = document.getElementById("modal-alerte-comportement");
+    if (modal) { modal.classList.add("hidden"); modal.style.display = "none"; }
+  }
+
+  function injectAlerteButtons() {
+    if (isInjecting) return;
+    isInjecting = true;
+    if (observer) observer.disconnect();
+    try {
+      const all = loadAlertes();
+      document.querySelectorAll("#classes-tbody tr").forEach((tr) => {
+        const actionCell = tr.lastElementChild;
+        if (!actionCell) return;
+        const massar = tr.children[2] ? tr.children[2].textContent.trim() : "";
+        const nom = tr.children[3] ? tr.children[3].textContent.trim() : "";
+        if (!nom && !massar) return;
+        const key = massar || nom;
+        const count = (all[key] || []).length;
+        const label = count > 0 ? `⚠️ Alerte (${count})` : "⚠️ Alerte";
+
+        let btn = actionCell.querySelector(".btn-alerte-comportement");
+        if (!btn) {
+          btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "btn-alerte-comportement";
+          btn.style.cssText = "margin-left:5px;padding:4px 8px;background:#f59e0b;color:#111827;border:none;border-radius:5px;cursor:pointer;font-size:0.78rem;font-weight:700;";
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            openAlerteModal(key, `${nom} (${massar})`);
+          });
+          const convBtn = Array.from(actionCell.querySelectorAll("button, a")).find((el) =>
+            /convoc/i.test(el.textContent || el.title || "")
+          );
+          if (convBtn && convBtn.nextSibling) actionCell.insertBefore(btn, convBtn.nextSibling);
+          else actionCell.appendChild(btn);
+        }
+        if (btn.textContent !== label) btn.textContent = label;
+      });
+    } finally {
+      isInjecting = false;
+      const tbody = document.getElementById("classes-tbody");
+      if (observer && tbody) observer.observe(tbody, { childList: true });
+    }
+  }
+
+  function scheduleInject() {
+    if (isInjecting) return;
+    clearTimeout(scheduledTimer);
+    scheduledTimer = setTimeout(injectAlerteButtons, 120);
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const closeBtn = document.getElementById("btn-close-alerte-modal");
+    const cancelBtn = document.getElementById("btn-cancel-alerte");
+    const form = document.getElementById("form-alerte-comportement");
+    if (closeBtn) closeBtn.addEventListener("click", closeAlerteModal);
+    if (cancelBtn) cancelBtn.addEventListener("click", closeAlerteModal);
+    if (form) {
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (!currentStudentKey) return;
+        const type = document.getElementById("alerte-type-select").value;
+        const decision = document.getElementById("alerte-gravite-select").value;
+        const note = document.getElementById("alerte-note-text").value.trim();
+        const all = loadAlertes();
+        if (!all[currentStudentKey]) all[currentStudentKey] = [];
+        all[currentStudentKey].push({ date: new Date().toLocaleDateString("fr-FR"), type, decision, note });
+        saveAlertes(all);
+        renderHistory(currentStudentKey);
+        scheduleInject();
+        document.getElementById("alerte-note-text").value = "";
+      });
+    }
+
+    injectAlerteButtons();
+    const tbody = document.getElementById("classes-tbody");
+    if (tbody) {
+      observer = new MutationObserver(scheduleInject);
+      observer.observe(tbody, { childList: true });
+    }
+  });
+})();
+</script>
+<!-- ALERTE_COMPORTEMENT_END -->
+
+<!-- ALERTE_CONVOCATION_PATCH_START -->
+<div id="modal-alerte-convoc" class="modal-backdrop hidden" role="dialog" aria-modal="true" style="z-index:100000;">
+  <div class="modal-box" style="max-width:500px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h3 style="margin:0;">Signalement Comportement / Alerte</h3>
+      <button type="button" id="btn-close-alerte-convoc" style="border:none; background:#ef4444; color:#fff; padding:4px 10px; border-radius:5px; cursor:pointer;">X</button>
+    </div>
+    <p id="alerte-convoc-target" style="font-size:0.9rem; font-weight:600; color:#1e3a8a; background:#eff6ff; padding:8px 10px; border-radius:6px; margin-bottom:12px;"></p>
+
+    <form id="form-alerte-convoc" class="ctk-form">
+      <div class="form-row">
+        <label for="alerte-convoc-type">Type de comportement :</label>
+        <select id="alerte-convoc-type" class="ctk-select" required>
+          <option value="Bavardage excessif / Perturbation du cours">Bavardage excessif / Perturbation du cours</option>
+          <option value="Dispute / Altercation en classe">Dispute / Altercation en classe</option>
+          <option value="Refus de travailler / Non-respect des consignes">Refus de travailler / Non-respect des consignes</option>
+          <option value="Utilisation non autorisee du materiel / telephone">Utilisation non autorisee du materiel / telephone</option>
+          <option value="Degradation du materiel informatique">Degradation du materiel informatique</option>
+          <option value="Retards repetes / Absence non justifiee">Retards repetes / Absence non justifiee</option>
+          <option value="Autre comportement a signaler">Autre comportement a signaler</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <label for="alerte-convoc-decision">Suite a donner :</label>
+        <select id="alerte-convoc-decision" class="ctk-select">
+          <option value="Avertissement verbal">Avertissement verbal</option>
+          <option value="Convocation des parents">Convocation des parents</option>
+          <option value="Rapport au Conseil de classe">Rapport au Conseil de classe</option>
+        </select>
+      </div>
+
+      <div class="form-row">
+        <label for="alerte-convoc-note">Observation :</label>
+        <textarea id="alerte-convoc-note" class="ctk-input" rows="3" placeholder="Details de l'incident..."></textarea>
+      </div>
+
+      <div id="alerte-convoc-history" style="max-height:120px; overflow-y:auto; font-size:0.82rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:6px; padding:8px; margin-bottom:10px;"></div>
+
+      <div class="modal-actions" style="flex-wrap:wrap; gap:8px;">
+        <button type="button" id="btn-print-alerte-convoc" class="btn-outline" style="background:#0f766e; color:#fff; border-color:#0f766e;">Imprimer (Administration)</button>
+        <button type="button" id="btn-cancel-alerte-convoc" class="btn-outline">Fermer</button>
+        <button type="submit" class="btn-primary" style="background:#dc2626; border-color:#dc2626;">Enregistrer l'alerte</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+(function () {
+  const STORAGE_KEY = "gn_alertes_convocation_v1";
+  let currentKey = "";
+  let currentLabel = "";
+  let lastSavedRecord = null;
+  let running = false;
+  let timer = null;
+
+  function loadStore() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); }
+    catch (e) { return {}; }
+  }
+
+  function saveStore(data) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function getMetaHeader() {
+    const school = (document.getElementById("sidebar-school") || {}).textContent || "Lycée Ibn Al-Yassamine";
+    const year = (document.getElementById("sidebar-meta-year") || {}).textContent || "Année : 2026/2027 | Informatique";
+    const prof = (document.getElementById("sidebar-meta-prof") || {}).textContent || "Prof : ELYAAG";
+    return { school: school.trim(), year: year.trim(), prof: prof.trim() };
+  }
+
+  function extractContext(btn) {
+    const row = btn.closest("tr, .alerte-row, .alert-card, li, .card, div");
+    const txt = row ? (row.innerText || "").replace(/\s+/g, " ").trim() : "";
+    const massarMatch = txt.match(/\b[A-Z]?\d{7,}\b/);
+    const key = (massarMatch && massarMatch[0]) || txt.slice(0, 60) || "eleve";
+    const label = txt.slice(0, 90) || "Eleve selectionne";
+    return { key, label };
+  }
+
+  function renderHistory(key) {
+    const box = document.getElementById("alerte-convoc-history");
+    if (!box) return;
+    const list = loadStore()[key] || [];
+    if (!list.length) {
+      box.innerHTML = "<span style='color:#64748b;'>Aucun signalement enregistre.</span>";
+      return;
+    }
+    box.innerHTML = list.map((item, i) =>
+      `<div style="padding:4px 0; border-bottom:1px dashed #cbd5e1;">
+        <strong>${i + 1}. [${escapeHtml(item.date)}]</strong> ${escapeHtml(item.type)} - <em>${escapeHtml(item.decision)}</em>
+        ${item.note ? `<br/><span style="color:#475569;">${escapeHtml(item.note)}</span>` : ""}
+      </div>`
+    ).join("");
+  }
+
+  function printAlerteFiche() {
+    const meta = getMetaHeader();
+    const list = loadStore()[currentKey] || [];
+    const typeVal = (document.getElementById("alerte-convoc-type") || {}).value || "";
+    const decisionVal = (document.getElementById("alerte-convoc-decision") || {}).value || "";
+    const noteVal = ((document.getElementById("alerte-convoc-note") || {}).value || "").trim();
+    const active = lastSavedRecord || {
+      date: new Date().toLocaleDateString("fr-FR"),
+      type: typeVal,
+      decision: decisionVal,
+      note: noteVal
+    };
+
+    const historyRows = list.map((item, idx) =>
+      `<tr>
+        <td>${idx + 1}</td>
+        <td>${escapeHtml(item.date)}</td>
+        <td>${escapeHtml(item.type)}</td>
+        <td>${escapeHtml(item.decision)}</td>
+        <td>${escapeHtml(item.note || "-")}</td>
+      </tr>`
+    ).join("");
+
+    const win = window.open("", "_blank", "width=820,height=700");
+    if (!win) {
+      alert("Autorisez les popups pour imprimer la fiche administrative.");
+      return;
+    }
+
+    win.document.write(`<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Fiche Comportement - Administration</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 28px; color: #111827; }
+    .header { border-bottom: 2px solid #1e3a8a; padding-bottom: 10px; margin-bottom: 18px; }
+    .title { text-align: center; font-size: 1.3rem; font-weight: 700; margin: 16px 0; text-transform: uppercase; }
+    .box { border: 1px solid #cbd5e1; border-radius: 6px; padding: 14px; background: #f8fafc; margin-bottom: 18px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { border: 1px solid #cbd5e1; padding: 8px; text-align: left; }
+    th { background: #eff6ff; }
+    .sign { display: flex; justify-content: space-between; margin-top: 42px; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div><strong>${escapeHtml(meta.school)}</strong></div>
+    <div>${escapeHtml(meta.year)} — ${escapeHtml(meta.prof)}</div>
+  </div>
+  <div class="title">Fiche de Signalement de Comportement (Administration)</div>
+  <div class="box">
+    <p><strong>Eleve :</strong> ${escapeHtml(currentLabel || currentKey)}</p>
+    <p><strong>Date :</strong> ${escapeHtml(active.date)}</p>
+    <p><strong>Type de comportement :</strong> ${escapeHtml(active.type)}</p>
+    <p><strong>Suite a donner :</strong> ${escapeHtml(active.decision)}</p>
+    <p><strong>Observation :</strong> ${escapeHtml(active.note || "-")}</p>
+  </div>
+  <h3>Historique des signalements (${list.length})</h3>
+  <table>
+    <thead>
+      <tr><th>#</th><th>Date</th><th>Comportement</th><th>Decision</th><th>Observation</th></tr>
+    </thead>
+    <tbody>${historyRows || "<tr><td colspan='5'>Aucun historique</td></tr>"}</tbody>
+  </table>
+  <div class="sign">
+    <div>Signature de l'enseignant</div>
+    <div>Visa de l'Administration</div>
+  </div>
+  <script>window.onload = function() { window.print(); };<\/script>
+</body>
+</html>`);
+    win.document.close();
+  }
+
+  function openModal(ctx) {
+    currentKey = ctx.key;
+    currentLabel = ctx.label;
+    lastSavedRecord = null;
+    const modal = document.getElementById("modal-alerte-convoc");
+    const target = document.getElementById("alerte-convoc-target");
+    const note = document.getElementById("alerte-convoc-note");
+    if (target) target.textContent = "Eleve : " + ctx.label;
+    if (note) note.value = "";
+    renderHistory(ctx.key);
+    if (modal) { modal.classList.remove("hidden"); modal.style.display = "flex"; }
+  }
+
+  function closeModal() {
+    const modal = document.getElementById("modal-alerte-convoc");
+    if (modal) { modal.classList.add("hidden"); modal.style.display = "none"; }
+  }
+
+  function attachNextToConvocation() {
+    if (running) return;
+    running = true;
+    try {
+      const store = loadStore();
+      const candidates = Array.from(document.querySelectorAll("button, a, [role='button']"));
+      candidates.forEach((el) => {
+        if (el.dataset.gnAlerteBtn === "1") return;
+        const text = (el.textContent || el.title || el.getAttribute("aria-label") || "").trim();
+        if (!/convocation/i.test(text)) return;
+
+        const next = el.nextElementSibling;
+        if (next && next.dataset && next.dataset.gnAlerteBtn === "1") return;
+
+        const ctx = extractContext(el);
+        const count = (store[ctx.key] || []).length;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.dataset.gnAlerteBtn = "1";
+        btn.dataset.alerteKey = ctx.key;
+        btn.textContent = count > 0 ? `Alerte (${count})` : "Alerte";
+        btn.style.cssText =
+          "margin-left:6px;padding:4px 9px;background:#f59e0b;color:#111827;border:none;border-radius:5px;cursor:pointer;font-size:0.78rem;font-weight:700;display:inline-flex;align-items:center;gap:4px;";
+        btn.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          openModal(extractContext(el));
+        });
+
+        el.insertAdjacentElement("afterend", btn);
+      });
+
+      const updated = loadStore();
+      document.querySelectorAll("button[data-gn-alerte-btn='1']").forEach((btn) => {
+        const k = btn.dataset.alerteKey;
+        const c = (updated[k] || []).length;
+        const label = c > 0 ? `Alerte (${c})` : "Alerte";
+        if (btn.textContent !== label) btn.textContent = label;
+      });
+    } finally {
+      running = false;
+    }
+  }
+
+  function scheduleAttach() {
+    if (running) return;
+    clearTimeout(timer);
+    timer = setTimeout(attachNextToConvocation, 150);
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const closeBtn = document.getElementById("btn-close-alerte-convoc");
+    const cancelBtn = document.getElementById("btn-cancel-alerte-convoc");
+    const printBtn = document.getElementById("btn-print-alerte-convoc");
+    const form = document.getElementById("form-alerte-convoc");
+
+    if (closeBtn) closeBtn.addEventListener("click", closeModal);
+    if (cancelBtn) cancelBtn.addEventListener("click", closeModal);
+    if (printBtn) printBtn.addEventListener("click", printAlerteFiche);
+
+    if (form) {
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (!currentKey) return;
+        const type = document.getElementById("alerte-convoc-type").value;
+        const decision = document.getElementById("alerte-convoc-decision").value;
+        const note = document.getElementById("alerte-convoc-note").value.trim();
+
+        const record = {
+          date: new Date().toLocaleDateString("fr-FR"),
+          type,
+          decision,
+          note
+        };
+
+        const store = loadStore();
+        if (!store[currentKey]) store[currentKey] = [];
+        store[currentKey].push(record);
+        saveStore(store);
+        lastSavedRecord = record;
+        renderHistory(currentKey);
+        scheduleAttach();
+        document.getElementById("alerte-convoc-note").value = "";
+      });
+    }
+
+    attachNextToConvocation();
+    setTimeout(attachNextToConvocation, 600);
+    setTimeout(attachNextToConvocation, 1500);
+
+    const observer = new MutationObserver(() => {
+      if (!running) scheduleAttach();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
+})();
+</script>
+<!-- ALERTE_CONVOCATION_PATCH_END -->
+</body>
+</html>

@@ -1,0 +1,302 @@
+(function () {
+  const DEFAULT_SEUIL_ABS = 3;
+  const DEFAULT_SEUIL_MOY = 10;
+
+  function computeStudentMoyenne(stu, semKey) {
+    const notesRoot = stu && stu.notes ? stu.notes : {};
+    const n = notesRoot[semKey] || notesRoot.S1 || notesRoot;
+    if (!n || typeof n !== "object") return null;
+
+    const vals = [n.cc1, n.cc2, n.activite, n.cahier, n.cc3, n.cc4]
+      .map((v) => (v === "" || v === null || v === undefined ? NaN : Number(v)))
+      .filter((v) => !Number.isNaN(v));
+
+    if (!vals.length) return null;
+    const sum = vals.reduce((acc, v) => acc + v, 0);
+    return Number((sum / vals.length).toFixed(2));
+  }
+
+  function countStudentAbsences(store, cls, stu, semKey) {
+    const state = store && store.state ? store.state : {};
+    const journal = Array.isArray(state.cahier_journal) ? state.cahier_journal : [];
+    const targetNum = String(stu.numero ?? stu.num ?? "");
+    const targetMat = String(stu.matricule ?? "");
+    let total = 0;
+
+    journal.forEach((entry) => {
+      if (!entry) return;
+      if (cls && entry.classe && entry.classe !== cls) return;
+      if (semKey && entry.semestre && String(entry.semestre) !== semKey.replace("S", "")) return;
+
+      const absList = Array.isArray(entry.absents) ? entry.absents : [];
+      const hit = absList.some((item) => {
+        if (typeof item === "object" && item !== null) {
+          return (
+            (targetMat && String(item.matricule || "") === targetMat) ||
+            (targetNum && String(item.numero || "") === targetNum)
+          );
+        }
+        return targetNum && String(item) === targetNum;
+      });
+      if (hit) total += 1;
+    });
+
+    return total;
+  }
+
+  function ensureAlertesNavAndSection() {
+    const nav = document.querySelector(".sidebar-nav");
+    const main = document.querySelector("main.main-content");
+    if (!nav || !main) return;
+
+    if (!nav.querySelector('.nav-btn[data-tab="alertes"]')) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "nav-btn";
+      btn.dataset.tab = "alertes";
+      btn.innerHTML = `<span class="nav-icon">🚨</span><span>Alertes &amp; Parents</span>`;
+
+      const statsBtn = nav.querySelector('.nav-btn[data-tab="stats"]');
+      if (statsBtn) {
+        nav.insertBefore(btn, statsBtn.nextSibling);
+      } else {
+        nav.appendChild(btn);
+      }
+    }
+
+    if (!document.getElementById("tab-alertes")) {
+      const section = document.createElement("section");
+      section.id = "tab-alertes";
+      section.className = "tab-panel";
+      section.innerHTML = `
+        <header class="view-header">
+          <h2>Alertes Automatiques &amp; Convocations Parents</h2>
+          <p class="view-subtitle">Détection des absences répétées et moyennes faibles, avec impression directe de l'avertissement.</p>
+        </header>
+
+        <div class="card">
+          <div class="card-toolbar wrap">
+            <div class="control-group">
+              <label for="alerte-classe">Classe :</label>
+              <select id="alerte-classe" class="ctk-select"></select>
+
+              <label for="alerte-semestre">Semestre :</label>
+              <select id="alerte-semestre" class="ctk-select">
+                <option value="S1">Semestre 1</option>
+                <option value="S2">Semestre 2</option>
+              </select>
+
+              <label for="alerte-seuil-abs">Seuil absences :</label>
+              <input type="number" id="alerte-seuil-abs" class="ctk-input" min="1" max="30" value="${DEFAULT_SEUIL_ABS}" style="width:74px;" />
+
+              <label for="alerte-seuil-moy">Moyenne &lt; :</label>
+              <input type="number" id="alerte-seuil-moy" class="ctk-input" min="0" max="20" step="0.5" value="${DEFAULT_SEUIL_MOY}" style="width:78px;" />
+            </div>
+
+            <div class="control-group">
+              <button type="button" id="btn-alerte-refresh" class="btn-primary">Analyser</button>
+              <button type="button" id="btn-alerte-print-all" class="btn-outline">🖨️ Imprimer la liste</button>
+            </div>
+          </div>
+
+          <div id="alerte-summary" class="py-selection-help">0 élève signalé</div>
+
+          <div class="table-wrapper">
+            <table class="ctk-table" id="alerte-table">
+              <thead>
+                <tr>
+                  <th>N°</th>
+                  <th>Code Massar</th>
+                  <th>Nom &amp; Prénom</th>
+                  <th>Absences</th>
+                  <th>Moyenne</th>
+                  <th>Motif</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="alerte-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      `;
+      main.appendChild(section);
+    }
+  }
+
+  function printConvocation(app, cls, semKey, stu, absCount, moy) {
+    const cfg = app?.appConfigService?.getConfig() || {};
+    const school = cfg.etablissement || "Lycée Ibn Al-Yassamine";
+    const prof = cfg.prof || "MOHAMED ELYAGAGOUBI";
+    const year = cfg.annee || "2026/2027";
+    const motifs = [];
+    if (absCount >= Number(document.getElementById("alerte-seuil-abs")?.value || DEFAULT_SEUIL_ABS)) {
+      motifs.push(`absences répétées (${absCount} séance(s))`);
+    }
+    if (moy !== null && moy < Number(document.getElementById("alerte-seuil-moy")?.value || DEFAULT_SEUIL_MOY)) {
+      motifs.push(`moyenne insuffisante (${moy.toFixed(2)}/20)`);
+    }
+
+    const win = window.open("", "_blank", "width=820,height=680");
+    if (!win) {
+      app?.showToast?.("Autorisez les pop-ups pour imprimer la convocation.");
+      return;
+    }
+
+    win.document.write(`
+      <!DOCTYPE html>
+      <html lang="fr">
+      <head>
+        <meta charset="UTF-8" />
+        <title>Convocation Parent - ${stu.nom}</title>
+        <style>
+          body { font-family: Arial, sans-serif; padding: 36px; color: #111827; line-height: 1.6; }
+          .header { border-bottom: 2px solid #1e3a6e; padding-bottom: 12px; margin-bottom: 24px; }
+          .title { text-align: center; font-size: 20px; font-weight: 700; margin: 24px 0; text-decoration: underline; }
+          .box { border: 1px solid #cbd5e1; background: #f8fafc; padding: 14px 18px; border-radius: 6px; margin: 16px 0; }
+          .sig { display: flex; justify-content: space-between; margin-top: 56px; }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <strong>${school}</strong><br />
+          Année scolaire : ${year} | Matière : Informatique | Enseignant : ${prof}
+        </div>
+        <div class="title">AVERTISSEMENT / CONVOCATION DES PARENTS</div>
+        <p>Madame, Monsieur le tuteur légal,</p>
+        <p>Nous vous informons que la situation scolaire de votre enfant mérite une attention particulière au titre du <strong>${semKey}</strong> :</p>
+        <div class="box">
+          <strong>Élève :</strong> ${stu.nom}<br />
+          <strong>Code Massar :</strong> ${stu.matricule || "-"}<br />
+          <strong>Classe :</strong> ${cls}<br />
+          <strong>Motif(s) :</strong> ${motifs.join(" et ") || "Suivi pédagogique"}
+        </div>
+        <p>Nous vous invitons à prendre contact avec l'administration ou l'enseignant afin d'échanger sur les mesures de rattrapage.</p>
+        <div class="sig">
+          <div>Signature du parent / tuteur</div>
+          <div>Signature de l'enseignant / Direction</div>
+        </div>
+        <script>window.onload = function () { window.print(); };</script>
+      </body>
+      </html>
+    `);
+    win.document.close();
+  }
+
+  function renderAlertes(app) {
+    const clsSel = document.getElementById("alerte-classe");
+    const semSel = document.getElementById("alerte-semestre");
+    const absInput = document.getElementById("alerte-seuil-abs");
+    const moyInput = document.getElementById("alerte-seuil-moy");
+    const tbody = document.getElementById("alerte-tbody");
+    const summary = document.getElementById("alerte-summary");
+    if (!clsSel || !tbody || !app?.store) return;
+
+    const classes = app.appConfigService?.getConfig()?.classes || [];
+    const prevCls = clsSel.value || document.getElementById("notes-class-select")?.value || classes[0] || "";
+    clsSel.innerHTML = classes
+      .map((c) => `<option value="${c}" ${c === prevCls ? "selected" : ""}>${c}</option>`)
+      .join("");
+
+    const cls = clsSel.value;
+    const semKey = semSel?.value || "S1";
+    const seuilAbs = Math.max(1, Number(absInput?.value) || DEFAULT_SEUIL_ABS);
+    const seuilMoy = Number(moyInput?.value);
+    const validMoySeuil = Number.isNaN(seuilMoy) ? DEFAULT_SEUIL_MOY : seuilMoy;
+
+    const students = app.store.getClassStudents(cls) || [];
+    const flagged = [];
+
+    students.forEach((stu, idx) => {
+      const absCount = countStudentAbsences(app.store, cls, stu, semKey);
+      const moy = computeStudentMoyenne(stu, semKey);
+      const reasons = [];
+      if (absCount >= seuilAbs) reasons.push(`Absences ≥ ${seuilAbs} (${absCount})`);
+      if (moy !== null && moy < validMoySeuil) reasons.push(`Moyenne < ${validMoySeuil} (${moy.toFixed(2)})`);
+      if (reasons.length) {
+        flagged.push({ stu, idx, absCount, moy, reasons });
+      }
+    });
+
+    if (summary) {
+      summary.textContent = `${flagged.length} élève(s) signalé(s) dans ${cls || "-"} (${semKey})`;
+    }
+
+    if (!flagged.length) {
+      tbody.innerHTML = `<tr><td colspan="7" class="empty-row">Aucune alerte détectée selon ces seuils.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = flagged
+      .map(
+        ({ stu, idx, absCount, moy, reasons }) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>${stu.matricule || "-"}</td>
+          <td>${stu.nom}</td>
+          <td><strong>${absCount}</strong></td>
+          <td>${moy === null ? "-" : moy.toFixed(2)}</td>
+          <td>${reasons.join(" | ")}</td>
+          <td><button type="button" class="btn-outline btn-alerte-print" data-mat="${stu.matricule}">📄 Convocation</button></td>
+        </tr>
+      `
+      )
+      .join("");
+
+    tbody.querySelectorAll(".btn-alerte-print").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const item = flagged.find((f) => String(f.stu.matricule) === String(btn.dataset.mat));
+        if (item) printConvocation(app, cls, semKey, item.stu, item.absCount, item.moy);
+      });
+    });
+  }
+
+  function installIntoApp(app) {
+    if (!app || app._alertesInstalled) return;
+    app._alertesInstalled = true;
+
+    ensureAlertesNavAndSection();
+
+    const navBtn = document.querySelector('.nav-btn[data-tab="alertes"]');
+    if (navBtn) {
+      navBtn.addEventListener("click", () => {
+        app.switchTab("alertes");
+        renderAlertes(app);
+      });
+    }
+
+    ["alerte-classe", "alerte-semestre", "alerte-seuil-abs", "alerte-seuil-moy"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener("change", () => renderAlertes(app));
+    });
+
+    document.getElementById("btn-alerte-refresh")?.addEventListener("click", () => renderAlertes(app));
+    document.getElementById("btn-alerte-print-all")?.addEventListener("click", () => {
+      app.switchTab("alertes");
+      renderAlertes(app);
+      window.print();
+    });
+
+    const origRefresh = app.refreshAllViews.bind(app);
+    app.refreshAllViews = function () {
+      origRefresh();
+      renderAlertes(app);
+    };
+
+    renderAlertes(app);
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    ensureAlertesNavAndSection();
+    let attempts = 0;
+    const timer = setInterval(() => {
+      attempts += 1;
+      if (window.app && typeof window.app.refreshAllViews === "function") {
+        clearInterval(timer);
+        installIntoApp(window.app);
+      } else if (attempts > 40) {
+        clearInterval(timer);
+      }
+    }, 50);
+  });
+})();

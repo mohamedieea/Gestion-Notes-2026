@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Espace Élève — Lycée Ibn Al-Yassamine</title>
+  <link rel="icon" href="data:," />
+  <script src="js/supabase.min.js"></script>
+  <script>
+    (function () {
+      const SUPABASE_URL = "https://jvmvzmexysifivrlmqfm.supabase.co";
+      const SUPABASE_KEY = "sb_publishable_dSf-6hXaFtJXB6eOC6EUsQ_uHxbYnB6";
+      if (window.supabase && typeof window.supabase.createClient === "function") {
+        const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+          auth: { persistSession: false, autoRefreshToken: false }
+        });
+        window.supabaseClient = client;
+        window.supabaseAuthClient = client;
+      }
+    })();
+  </script>
+  <script src="js/supabase-client.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+    body { margin: 0; background: #0f172a; color: #1e293b; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .box { background: #fff; width: 100%; max-width: 900px; border-radius: 12px; padding: 24px; box-shadow: 0 12px 30px rgba(0,0,0,0.35); }
+    .header { background: #1e3a8a; color: #fff; padding: 14px 18px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .header h2 { margin: 0; font-size: 1.15rem; }
+    .btn { padding: 10px 18px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 0.95rem; }
+    .btn-blue { background: #2563eb; color: #fff; }
+    .btn-green { background: #16a34a; color: #fff; }
+    .btn-red { background: #ef4444; color: #fff; }
+    .input-field { width: 100%; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 1rem; margin-top: 6px; }
+    .alert { padding: 12px 15px; border-radius: 8px; margin: 14px 0; font-weight: 600; }
+    .alert-warn { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+    .alert-ok { background: #dcfce7; color: #166534; border: 1px solid #22c55e; }
+    .notes-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: 8px; margin: 14px 0; }
+    .note-pill { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px; text-align: center; }
+    .note-pill small { display: block; color: #64748b; font-weight: bold; }
+    .note-pill strong { font-size: 1.15rem; color: #0f172a; }
+    iframe { width: 100%; height: 620px; border: 1px solid #cbd5e1; border-radius: 8px; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div id="login-view" style="max-width:400px; margin:auto; text-align:center;">
+      <h2 style="color:#1e3a8a; margin-top:0;">🎓 Espace Élève — Informatique</h2>
+      <p style="color:#64748b; font-size:0.9rem;">Lycée Ibn Al-Yassamine | Année 2026/2027</p>
+      <div style="text-align:left; margin:16px 0;">
+        <label style="font-weight:600;">Code Massar (Mot de passe) :</label>
+        <input type="text" id="massar-input" class="input-field" placeholder="Ex: C171058699" autocomplete="off" />
+      </div>
+      <button class="btn btn-blue" style="width:100%;" onclick="seConnecterEleve()">Entrer</button>
+      <p id="login-status" style="color:#dc2626; font-weight:600; margin-top:12px;"></p>
+      <div style="margin-top:16px;">
+        <a href="index.html" style="color:#64748b; font-size:0.85rem; text-decoration:none;">← Accès Enseignant</a>
+      </div>
+    </div>
+
+    <div id="student-view" style="display:none;">
+      <div class="header">
+        <div>
+          <h2 id="st-fullname">Élève</h2>
+          <small id="st-meta" style="color:#dbeafe;"></small>
+        </div>
+        <button class="btn btn-red" onclick="location.reload()">Quitter</button>
+      </div>
+
+      <div class="notes-bar" id="st-notes-bar"></div>
+      <div id="eval-status-zone"></div>
+
+      <div id="quiz-container" style="display:none;">
+        <iframe id="quiz-frame" src=""></iframe>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "gestion_notes_ibn_alyassamine_v8";
+    let appState = null;
+    let currentClass = "";
+    let currentStudent = null;
+
+    async function chargerBaseDonnees() {
+      if (window.SupabaseDB && typeof window.SupabaseDB.fetchParametres === "function") {
+        try {
+          const params = await window.SupabaseDB.fetchParametres();
+          if (params && params.etat_gestion_notes) {
+            const cloudState = JSON.parse(params.etat_gestion_notes);
+            // Fusionner avec d'eventuels essais locaux non encore pousses
+            const rawLocal = localStorage.getItem(STORAGE_KEY);
+            if (rawLocal && cloudState.students) {
+              const localState = JSON.parse(rawLocal);
+              for (const [cls, list] of Object.entries(cloudState.students)) {
+                if (!Array.isArray(list) || !localState.students || !localState.students[cls]) continue;
+                list.forEach(st => {
+                  const locSt = localState.students[cls].find(x => x.matricule === st.matricule);
+                  if (locSt && Array.isArray(locSt.quiz_essais) && locSt.quiz_essais.length > (st.quiz_essais ? st.quiz_essais.length : 0)) {
+                    st.quiz_essais = locSt.quiz_essais;
+                    st.notes = locSt.notes;
+                  }
+                });
+              }
+            }
+            appState = cloudState;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            return;
+          }
+        } catch (e) {
+          console.warn("Lecture Cloud indisponible, utilisation du cache local :", e);
+        }
+      }
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) appState = JSON.parse(raw);
+    }
+
+    async function sauvegarderBaseDonnees() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      if (window.SupabaseDB && typeof window.SupabaseDB.setParametre === "function") {
+        try {
+          await window.SupabaseDB.setParametre(
+            "etat_gestion_notes",
+            JSON.stringify(appState),
+            "État complet de l'application Gestion Notes"
+          );
+        } catch (e) {
+          console.error("Erreur sync Supabase :", e);
+        }
+      }
+    }
+
+    async function seConnecterEleve() {
+      const status = document.getElementById("login-status");
+      const code = document.getElementById("massar-input").value.trim().toUpperCase();
+      if (!code) {
+        status.textContent = "Veuillez saisir votre Code Massar.";
+        return;
+      }
+
+      status.style.color = "#2563eb";
+      status.textContent = "Vérification en cours...";
+      await chargerBaseDonnees();
+
+      if (!appState || !appState.students) {
+        status.style.color = "#dc2626";
+        status.textContent = "Base de données des classes introuvable.";
+        return;
+      }
+
+      for (const [cls, list] of Object.entries(appState.students)) {
+        if (!Array.isArray(list)) continue;
+        const found = list.find((s) => (s.matricule || "").trim().toUpperCase() === code);
+        if (found) {
+          currentClass = cls;
+          currentStudent = found;
+          afficherInterfaceEleve();
+          return;
+        }
+      }
+
+      status.style.color = "#dc2626";
+      status.textContent = "Code Massar introuvable.";
+    }
+
+    function normaliserLienQuiz(lien) {
+      let url = (lien || "").trim();
+      if (!url || url === "index.html" || url === "index_2.html" || url === "systeme/index_2.html" || url === "systeme/index.html") {
+        return "www/systeme/index.html";
+      }
+      return url;
+    }
+
+    function afficherInterfaceEleve() {
+      document.getElementById("login-view").style.display = "none";
+      document.getElementById("student-view").style.display = "block";
+
+      const qc = appState.quiz_config || { active: false, semestre: "S1", colonne: "activite", max_essais: 3 };
+      const sem = qc.semestre || "S1";
+      const notes = (currentStudent.notes && currentStudent.notes[sem]) || {};
+
+      document.getElementById("st-fullname").textContent = `👋 ${currentStudent.nom}`;
+      document.getElementById("st-meta").textContent = `Classe : ${currentClass} | Code Massar : ${currentStudent.matricule} | Semestre : ${sem}`;
+
+      const cols = [
+        { k: "cc1", l: "C1" }, { k: "cc2", l: "C2" }, { k: "activite", l: "Activité" },
+        { k: "cahier", l: "Cahier" }, { k: "cc3", l: "C3 (TP1)" }, { k: "cc4", l: "C4 (TP2)" }
+      ];
+      document.getElementById("st-notes-bar").innerHTML = cols.map(c => `
+        <div class="note-pill"><small>${c.l}</small><strong>${notes[c.k] !== "" && notes[c.k] !== undefined ? notes[c.k] : "-"}</strong></div>
+      `).join("");
+
+      const zone = document.getElementById("eval-status-zone");
+      const now = new Date();
+      const debut = qc.date_debut ? new Date(qc.date_debut) : null;
+      const fin = qc.date_fin ? new Date(qc.date_fin) : null;
+
+      if (!qc.active) {
+        zone.innerHTML = `<div class="alert alert-warn">⏸️ Aucune auto-évaluation n'est activée par le professeur actuellement.</div>`;
+        return;
+      }
+      if (debut && now < debut) {
+        zone.innerHTML = `<div class="alert alert-warn">⏳ L'évaluation « ${qc.titre} » ouvrira le ${debut.toLocaleString("fr-FR")}.</div>`;
+        return;
+      }
+      if (fin && now > fin) {
+        zone.innerHTML = `<div class="alert alert-warn">🔒 L'évaluation « ${qc.titre} » est terminée depuis le ${fin.toLocaleString("fr-FR")}.</div>`;
+        return;
+      }
+
+      if (!currentStudent.quiz_essais) currentStudent.quiz_essais = [];
+      const maxEssais = qc.max_essais || 3;
+      const essaisFaits = currentStudent.quiz_essais.length;
+      const moyenneActuelle = essaisFaits > 0
+        ? (currentStudent.quiz_essais.reduce((a, b) => a + b, 0) / essaisFaits).toFixed(2)
+        : "-";
+
+      if (essaisFaits >= maxEssais) {
+        zone.innerHTML = `<div class="alert alert-ok">✅ Vous avez terminé vos ${maxEssais} essais (${currentStudent.quiz_essais.join(" ; ")}). Note moyenne enregistrée : <strong>${moyenneActuelle} / 20</strong>.</div>`;
+        return;
+      }
+
+      const lienFinal = normaliserLienQuiz(qc.lien_quiz);
+      zone.innerHTML = `
+        <div class="alert alert-ok" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            🎯 <strong>${qc.titre}</strong><br/>
+            <small>Essais utilisés : ${essaisFaits} / ${maxEssais} | Moyenne actuelle : ${moyenneActuelle}/20</small>
+          </div>
+          <button class="btn btn-green" onclick="demarrerEvaluation('${lienFinal}')">
+            Démarrer l'essai N°${essaisFaits + 1}
+          </button>
+        </div>
+      `;
+    }
+
+    function demarrerEvaluation(urlQuiz) {
+      const container = document.getElementById("quiz-container");
+      const frame = document.getElementById("quiz-frame");
+      frame.src = urlQuiz;
+      container.style.display = "block";
+    }
+
+    window.addEventListener("message", async (event) => {
+      if (!event.data || event.data.type !== "QUIZ_RESULT") return;
+      console.log("[ELEVE] Resultat recu :", event.data);
+
+      if (!appState) {
+        appState = { students: {}, quiz_config: { semestre: "S1", colonne: "activite", max_essais: 3 } };
+      }
+
+      let eleve = currentStudent;
+      if (eleve && eleve.matricule && appState.students) {
+        const mat = String(eleve.matricule).trim().toUpperCase();
+        for (const list of Object.values(appState.students)) {
+          if (!Array.isArray(list)) continue;
+          const match = list.find(s => String(s.matricule || "").trim().toUpperCase() === mat);
+          if (match) {
+            eleve = match;
+            currentStudent = match;
+            break;
+          }
+        }
+      }
+
+      if (!eleve) {
+        console.warn("[ELEVE] Aucun eleve actif pour enregistrer le resultat.");
+        return;
+      }
+
+      const noteObtenue = Math.max(0, Math.min(20, parseFloat(event.data.note) || 0));
+      const qc = appState.quiz_config || {};
+      const maxEssais = parseInt(qc.max_essais, 10) || 3;
+
+      if (!Array.isArray(eleve.quiz_essais)) eleve.quiz_essais = [];
+      if (eleve.quiz_essais.length < maxEssais) {
+        eleve.quiz_essais.push(noteObtenue);
+      }
+
+      const moyenne = +(
+        eleve.quiz_essais.reduce((acc, v) => acc + (parseFloat(v) || 0), 0) /
+        eleve.quiz_essais.length
+      ).toFixed(2);
+
+      const sem = qc.semestre || "S1";
+      const col = qc.colonne || "activite";
+      if (!eleve.notes || typeof eleve.notes !== "object") eleve.notes = { S1: {}, S2: {} };
+      if (!eleve.notes[sem] || typeof eleve.notes[sem] !== "object") eleve.notes[sem] = {};
+      eleve.notes[sem][col] = moyenne;
+      if (col === "cc3") eleve.notes[sem].tp = moyenne;
+
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        console.error("[ELEVE] Erreur localStorage :", err);
+      }
+
+      const frame = document.getElementById("quiz-frame");
+      const container = document.getElementById("quiz-container");
+      if (frame) frame.src = "about:blank";
+      if (container) container.style.display = "none";
+      afficherInterfaceEleve();
+
+      try {
+        await sauvegarderBaseDonnees();
+      } catch (err) {
+        console.error("[ELEVE] Erreur Supabase :", err);
+      }
+    });
+
+    document.getElementById("massar-input").addEventListener("keydown", function(e) {
+      if (e.key === "Enter") { e.preventDefault(); seConnecterEleve(); }
+    });
+  </script>
+</body>
+</html>

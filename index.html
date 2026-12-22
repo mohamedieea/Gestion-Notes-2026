@@ -670,7 +670,7 @@
           </form>
         </div>
       </section>
-    
+
 <!-- CONTROLE_TP_TAB_START -->
       <!-- NOUVEL ONGLET : CONTRÔLE TP -->
       <section id="tab-controle-tp" class="tab-panel">
@@ -937,7 +937,6 @@
     return /suppr|del|retir|effac|✕|×|🗑/.test(txt) || el.classList.contains("btn-danger");
   }
 
-  // Interception globale (capture phase) pour tous les boutons Supprimer de la colonne Actions
   document.addEventListener(
     "click",
     function (e) {
@@ -1095,37 +1094,92 @@
 <!-- CONTROLE_TP_SCRIPT_START -->
 <script>
 (function () {
+  const norm = (v) => String(v || "").trim().toLowerCase();
+
   function getAppClasses() {
-    if (window.appData && Array.isArray(window.appData.classes)) return window.appData.classes;
-    if (window.state && Array.isArray(window.state.classes)) return window.state.classes;
-    try {
-      const raw = localStorage.getItem("gestion_notes_data") || localStorage.getItem("ctk_notes_data");
-      if (raw) {
+    const candidates = [
+      window.appData && window.appData.classes,
+      window.state && window.state.classes,
+      window.DATA && window.DATA.classes
+    ];
+    for (const arr of candidates) {
+      if (Array.isArray(arr) && arr.length) return arr;
+    }
+    const keys = ["gestion_notes_data", "ctk_notes_data", "gestion_notes_state", "gn_data"];
+    for (const k of keys) {
+      try {
+        const raw = localStorage.getItem(k);
+        if (!raw) continue;
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed.classes)) return parsed.classes;
-      }
-    } catch (e) {}
+        if (parsed && Array.isArray(parsed.classes) && parsed.classes.length) return parsed.classes;
+      } catch (e) {}
+    }
     return [];
+  }
+
+  function getSourceSelect() {
+    return (
+      document.getElementById("notes-class-select") ||
+      document.getElementById("classes-target-select") ||
+      document.getElementById("dash-class-select")
+    );
   }
 
   function syncClassOptions() {
     const target = document.getElementById("ctp-class-select");
-    const source = document.getElementById("notes-class-select") || document.getElementById("dash-class-select");
-    if (!target || !source) return;
-    const prev = target.value;
-    if (source.options.length > 0) {
-      target.innerHTML = source.innerHTML;
-      if (prev && Array.from(target.options).some(o => o.value === prev)) {
-        target.value = prev;
+    const source = getSourceSelect();
+    if (!target || !source || !source.options.length) return;
+
+    const prevValue = target.value;
+    const prevText = target.selectedOptions[0] ? target.selectedOptions[0].textContent : "";
+
+    target.innerHTML = Array.from(source.options)
+      .map((opt) => `<option value="${opt.value}">${opt.textContent}</option>`)
+      .join("");
+
+    if (prevValue && Array.from(target.options).some((o) => o.value === prevValue)) {
+      target.value = prevValue;
+    } else if (prevText) {
+      const match = Array.from(target.options).find((o) => norm(o.textContent) === norm(prevText));
+      if (match) target.value = match.value;
+    }
+  }
+
+  function syncNotesSelectFromCtp(forceRender) {
+    const ctpCls = document.getElementById("ctp-class-select");
+    const notesCls = document.getElementById("notes-class-select");
+    const ctpSem = document.getElementById("ctp-semester-select");
+    const notesSem = document.getElementById("notes-semester-select");
+
+    if (ctpSem && notesSem && notesSem.value !== ctpSem.value) {
+      notesSem.value = ctpSem.value;
+      notesSem.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+
+    if (ctpCls && notesCls) {
+      const targetOpt = ctpCls.selectedOptions[0];
+      const targetText = targetOpt ? norm(targetOpt.textContent) : "";
+      let matchedVal = "";
+
+      if (Array.from(notesCls.options).some((o) => o.value === ctpCls.value)) {
+        matchedVal = ctpCls.value;
+      } else if (targetText) {
+        const byText = Array.from(notesCls.options).find((o) => norm(o.textContent) === targetText);
+        if (byText) matchedVal = byText.value;
+      }
+
+      if (matchedVal && (notesCls.value !== matchedVal || forceRender)) {
+        notesCls.value = matchedVal;
+        notesCls.dispatchEvent(new Event("change", { bubbles: true }));
       }
     }
   }
 
   function toggleCahierColumns(isCahier) {
-    document.querySelectorAll("#ctp-table .ctp-crit-col").forEach(el => {
+    document.querySelectorAll("#ctp-table .ctp-crit-col").forEach((el) => {
       el.style.display = isCahier ? "none" : "";
     });
-    document.querySelectorAll("#ctp-table .ctp-cahier-col").forEach(el => {
+    document.querySelectorAll("#ctp-table .ctp-cahier-col").forEach((el) => {
       el.style.display = isCahier ? "" : "none";
     });
   }
@@ -1134,20 +1188,39 @@
     const clsSel = document.getElementById("ctp-class-select");
     if (!clsSel) return null;
     const classes = getAppClasses();
-    return classes.find(c => String(c.id || c.nom || c.name) === String(clsSel.value)) || classes[clsSel.selectedIndex] || null;
+    if (!classes.length) return null;
+
+    const val = norm(clsSel.value);
+    const label = norm(clsSel.selectedOptions[0] ? clsSel.selectedOptions[0].textContent : "");
+
+    return (
+      classes.find((c) => {
+        const names = [c.id, c.code, c.nom, c.name, c.label, c.titre].map(norm).filter(Boolean);
+        return names.includes(val) || (label && names.includes(label));
+      }) ||
+      classes[clsSel.selectedIndex] ||
+      null
+    );
   }
 
-  function getStudentsFromDOMOrState() {
-    const clsObj = getSelectedClassObj();
-    if (clsObj && Array.isArray(clsObj.students || clsObj.eleves)) {
-      return clsObj.students || clsObj.eleves;
-    }
+  function getClassStudents(clsObj) {
+    if (!clsObj) return [];
+    const list = clsObj.students || clsObj.eleves || clsObj.liste || clsObj.members;
+    return Array.isArray(list) ? list : [];
+  }
+
+  function getStudentsFromDOM() {
     const rows = Array.from(document.querySelectorAll("#saisie-notes-tbody tr"));
-    return rows.map((tr, idx) => ({
-      num: tr.children[0] ? tr.children[0].textContent.trim() : String(idx + 1),
-      matricule: tr.children[1] ? tr.children[1].textContent.trim() : "",
-      nom: tr.children[2] ? tr.children[2].textContent.trim() : ""
-    })).filter(s => s.nom);
+    return rows
+      .map((tr, idx) => {
+        if (tr.querySelector(".empty-row")) return null;
+        return {
+          num: tr.children[0] ? tr.children[0].textContent.trim() : String(idx + 1),
+          matricule: tr.children[1] ? tr.children[1].textContent.trim() : "",
+          nom: tr.children[2] ? tr.children[2].textContent.trim() : ""
+        };
+      })
+      .filter((s) => s && s.nom);
   }
 
   function computeRowTotal(tr, isCahier) {
@@ -1163,21 +1236,22 @@
       const clamped = Math.max(0, Math.min(20, val));
       totalCell.textContent = clamped.toFixed(2);
       return clamped;
-    } else {
-      const m = parseFloat((tr.querySelector(".ctp-inp-manip") || {}).value);
-      const me = parseFloat((tr.querySelector(".ctp-inp-methode") || {}).value);
-      const c = parseFloat((tr.querySelector(".ctp-inp-comport") || {}).value);
-      if (isNaN(m) && isNaN(me) && isNaN(c)) {
-        totalCell.textContent = "-";
-        return null;
-      }
-      const sum = (isNaN(m) ? 0 : Math.min(8, Math.max(0, m))) +
-                  (isNaN(me) ? 0 : Math.min(6, Math.max(0, me))) +
-                  (isNaN(c) ? 0 : Math.min(6, Math.max(0, c)));
-      const clamped = Math.max(0, Math.min(20, sum));
-      totalCell.textContent = clamped.toFixed(2);
-      return clamped;
     }
+
+    const m = parseFloat((tr.querySelector(".ctp-inp-manip") || {}).value);
+    const me = parseFloat((tr.querySelector(".ctp-inp-methode") || {}).value);
+    const c = parseFloat((tr.querySelector(".ctp-inp-comport") || {}).value);
+    if (isNaN(m) && isNaN(me) && isNaN(c)) {
+      totalCell.textContent = "-";
+      return null;
+    }
+    const sum =
+      (isNaN(m) ? 0 : Math.min(8, Math.max(0, m))) +
+      (isNaN(me) ? 0 : Math.min(6, Math.max(0, me))) +
+      (isNaN(c) ? 0 : Math.min(6, Math.max(0, c)));
+    const clamped = Math.max(0, Math.min(20, sum));
+    totalCell.textContent = clamped.toFixed(2);
+    return clamped;
   }
 
   function renderControleTpTable() {
@@ -1185,39 +1259,52 @@
     const tbody = document.getElementById("ctp-tbody");
     const evalSel = document.getElementById("ctp-eval-select");
     const semSel = document.getElementById("ctp-semester-select");
-    if (!tbody || !evalSel || !semSel) return;
+    const clsSel = document.getElementById("ctp-class-select");
+    if (!tbody || !evalSel || !semSel || !clsSel) return;
 
     const evalKey = evalSel.value;
     const sem = semSel.value;
     const isCahier = evalKey === "cahier";
-    const students = getStudentsFromDOMOrState();
+
+    const clsObj = getSelectedClassObj();
+    let students = getClassStudents(clsObj);
+    if (!students.length) {
+      students = getStudentsFromDOM();
+    }
 
     tbody.innerHTML = "";
+    tbody.dataset.renderedClass = String(clsSel.value || "");
+    tbody.dataset.renderedSem = String(sem || "");
+    tbody.dataset.renderedEval = String(evalKey || "");
+
     if (!students.length) {
-      tbody.innerHTML = '<tr><td colspan="8" class="empty-row">Aucun élève dans cette classe. Importez la liste ou choisissez une classe active.</td></tr>';
+      tbody.innerHTML =
+        '<tr><td colspan="8" class="empty-row">Aucun élève dans cette classe. Importez la liste ou choisissez une classe active.</td></tr>';
       toggleCahierColumns(isCahier);
       return;
     }
 
     students.forEach((stu, i) => {
-      const existingNote = stu.notes && stu.notes[sem] && stu.notes[sem][evalKey] !== undefined && stu.notes[sem][evalKey] !== null
-        ? stu.notes[sem][evalKey]
-        : "";
+      const notesSem = (stu.notes && (stu.notes[sem] || stu.notes[sem.toLowerCase()])) || {};
+      const existingNote =
+        notesSem[evalKey] !== undefined && notesSem[evalKey] !== null && notesSem[evalKey] !== ""
+          ? notesSem[evalKey]
+          : "";
 
       const tr = document.createElement("tr");
       tr.dataset.studentIndex = String(i);
       tr.innerHTML = `
-        <td>${stu.num || i + 1}</td>
-        <td>${stu.matricule || stu.codeMassar || ""}</td>
-        <td>${stu.nom || stu.name || ""}</td>
+        <td>${stu.num || stu.numero || i + 1}</td>
+        <td>${stu.matricule || stu.codeMassar || stu.massar || ""}</td>
+        <td>${stu.nom || stu.name || stu.nomPrenom || ""}</td>
         <td class="ctp-crit-col"><input type="number" step="0.25" min="0" max="8" class="ctk-input ctp-inp-manip" style="width:75px;" placeholder="/8" /></td>
         <td class="ctp-crit-col"><input type="number" step="0.25" min="0" max="6" class="ctk-input ctp-inp-methode" style="width:75px;" placeholder="/6" /></td>
         <td class="ctp-crit-col"><input type="number" step="0.25" min="0" max="6" class="ctk-input ctp-inp-comport" style="width:75px;" placeholder="/6" /></td>
         <td class="ctp-cahier-col" style="display:none;"><input type="number" step="0.25" min="0" max="20" class="ctk-input ctp-inp-single" value="${isCahier ? existingNote : ""}" style="width:90px;" placeholder="/20" /></td>
-        <td class="ctp-total-cell" style="font-weight:700;">${existingNote !== "" ? Number(existingNote).toFixed(2) : "-"}</td>
+        <td class="ctp-total-cell" style="font-weight:700;">${existingNote !== "" && !isNaN(Number(existingNote)) ? Number(existingNote).toFixed(2) : "-"}</td>
       `;
 
-      tr.querySelectorAll("input[type='number']").forEach(inp => {
+      tr.querySelectorAll("input[type='number']").forEach((inp) => {
         inp.addEventListener("input", () => computeRowTotal(tr, isCahier));
       });
 
@@ -1230,10 +1317,10 @@
   function resetControleTpInputs() {
     const tbody = document.getElementById("ctp-tbody");
     if (!tbody) return;
-    tbody.querySelectorAll("input[type='number']").forEach(inp => {
+    tbody.querySelectorAll("input[type='number']").forEach((inp) => {
       inp.value = "";
     });
-    tbody.querySelectorAll(".ctp-total-cell").forEach(td => {
+    tbody.querySelectorAll(".ctp-total-cell").forEach((td) => {
       td.textContent = "-";
     });
   }
@@ -1247,20 +1334,11 @@
     const evalKey = evalSel.value;
     const sem = semSel.value;
     const isCahier = evalKey === "cahier";
+
+    syncNotesSelectFromCtp(true);
+
     const clsObj = getSelectedClassObj();
-    const students = clsObj ? (clsObj.students || clsObj.eleves || []) : [];
-
-    const notesClassSel = document.getElementById("notes-class-select");
-    const notesSemSel = document.getElementById("notes-semester-select");
-    if (notesClassSel && notesClassSel.value !== clsSel.value) {
-      notesClassSel.value = clsSel.value;
-      notesClassSel.dispatchEvent(new Event("change", { bubbles: true }));
-    }
-    if (notesSemSel && notesSemSel.value !== sem) {
-      notesSemSel.value = sem;
-      notesSemSel.dispatchEvent(new Event("change", { bubbles: true }));
-    }
-
+    const students = getClassStudents(clsObj);
     const colIndexMap = { cc1: 0, cc2: 1, activite: 2, cahier: 3, cc3: 4, cc4: 5 };
     const targetInputIdx = colIndexMap[evalKey];
     const domRows = document.querySelectorAll("#saisie-notes-tbody tr");
@@ -1296,9 +1374,9 @@
     const navBtn = document.querySelector('.nav-btn[data-tab="controle-tp"]');
     if (navBtn) {
       navBtn.addEventListener("click", () => {
-        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
         navBtn.classList.add("active");
-        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
         const panel = document.getElementById("tab-controle-tp");
         if (panel) panel.classList.add("active");
         renderControleTpTable();
@@ -1311,9 +1389,21 @@
     const resetBtn = document.getElementById("btn-ctp-reset");
     const saveBtn = document.getElementById("btn-ctp-save");
 
-    if (clsSel) clsSel.addEventListener("change", renderControleTpTable);
-    if (semSel) semSel.addEventListener("change", renderControleTpTable);
+    if (clsSel) {
+      clsSel.addEventListener("change", () => {
+        syncNotesSelectFromCtp(false);
+        renderControleTpTable();
+        setTimeout(renderControleTpTable, 80);
+      });
+    }
+    if (semSel) {
+      semSel.addEventListener("change", () => {
+        syncNotesSelectFromCtp(false);
+        renderControleTpTable();
+      });
+    }
     if (evalSel) evalSel.addEventListener("change", renderControleTpTable);
+
     if (resetBtn) {
       resetBtn.addEventListener("click", () => {
         if (confirm("Réinitialiser les notes saisies dans Contrôle TP ?")) {
@@ -1323,7 +1413,18 @@
     }
     if (saveBtn) saveBtn.addEventListener("click", saveControleTpNotes);
 
-    setTimeout(syncClassOptions, 400);
+    const notesCls = document.getElementById("notes-class-select");
+    if (notesCls) {
+      new MutationObserver(() => {
+        syncClassOptions();
+        const panel = document.getElementById("tab-controle-tp");
+        if (panel && panel.classList.contains("active")) {
+          renderControleTpTable();
+        }
+      }).observe(notesCls, { childList: true });
+    }
+
+    setTimeout(renderControleTpTable, 400);
   });
 })();
 </script>

@@ -1,0 +1,10 @@
+{
+  "appId": "com.gestion.notes",
+  "appName": "Gestion Notes",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "url": "https://mohamedieea.github.io/Gestion_Notes_Web/",
+    "cleartext": true
+  }
+}
